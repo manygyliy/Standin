@@ -29,7 +29,7 @@ struct Pencere: View {
                     }.padding(16)
                 }
                 if let m = belge.mesaj { Mesaj(metin: m) { belge.mesaj = nil } }
-            }.frame(maxWidth: .infinity, maxHeight: .infinity).clipped()
+            }.frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity).clipped()
             if ekran.ayrinti, belge.arka != nil { Ayrinti(belge: belge, ekran: ekran) }
         }
         .background(zeminRenk).foregroundStyle(.white).tint(pembeRenk).preferredColorScheme(.dark)
@@ -113,7 +113,7 @@ private struct Serit: View {
         }
     }
     private func icerik(dar: Bool) -> some View {
-        HStack(spacing: dar ? 8 : 14) {
+        HStack(spacing: dar ? 6 : 14) {
             if belge.is_ != nil { islem }
             else if let o = belge.seciliObje { secili(o, dar) }
             else {
@@ -129,16 +129,16 @@ private struct Serit: View {
         if belge.ilerleme > 0 { Button("Durdur") { belge.iptalBayragi?.kalkti = true }.buttonStyle(Sade()) }
     }
     @ViewBuilder private func secili(_ o: Obje, _ dar: Bool) -> some View {
-        olcu("Boy", o.yer.boyMetre, 2, 0.01, "m", belge.boyVer); olcu("Uzaklık", belge.uzaklik, 1, 0.1, "m", belge.uzaklikVer)
+        olcu("Boy", o.yer.boyMetre, 2, 0.01, "m", dar, belge.boyVer); olcu("Uzaklık", belge.uzaklik, 1, 0.1, "m", dar, belge.uzaklikVer)
         Button("Sahneye uydur") { belge.uydur() }.buttonStyle(Sade(secili: true)).help("Işığı, greni ve netliği ölçüp objeye uygular")
         Button("Prova") { ekran.prova.toggle() }.buttonStyle(Sade(secili: ekran.prova)).help("Dokuz renk seçeneğini yan yana gösterir")
         Text("Öncesi").font(.system(size: 13, weight: .medium)).fixedSize().padding(.horizontal, 12).frame(minHeight: 32).background(Color.white.opacity(belge.oncesi ? 0.24 : 0.1), in: RoundedRectangle(cornerRadius: 7))
             .gesture(DragGesture(minimumDistance: 0).onChanged { _ in belge.oncesi = true }.onEnded { _ in belge.oncesi = false }).help("Basılı tut: objesiz fotoğraf").accessibilityAddTraits(.isButton)
     }
-    private func olcu(_ ad: String, _ d: Double, _ b: Int, _ a: Double, _ birim: String, _ ver: @escaping (Double) -> Void) -> some View {
+    private func olcu(_ ad: String, _ d: Double, _ b: Int, _ a: Double, _ birim: String, _ dar: Bool, _ ver: @escaping (Double) -> Void) -> some View {
         VStack(alignment: .leading, spacing: 1) {
             Text(ad).font(.system(size: 12)).foregroundStyle(.secondary)
-            HStack(alignment: .firstTextBaseline, spacing: 3) { SayiAlani(deger: d, basamak: b, adim: a, boy: 20, ad: ad, ver: ver).frame(width: 62, height: 24); Text(birim).font(.system(size: 14)).foregroundStyle(.secondary).fixedSize() }
+            HStack(alignment: .firstTextBaseline, spacing: 3) { SayiAlani(deger: d, basamak: b, adim: a, boy: 20, ad: ad, ver: ver).frame(width: dar ? 50 : 62, height: 24); Text(birim).font(.system(size: 14)).foregroundStyle(.secondary).fixedSize() }
         }
     }
 }
@@ -197,7 +197,7 @@ private struct Ayrinti: View {
             }.frame(maxWidth: .infinity, alignment: .leading) }
             VStack(alignment: .leading, spacing: 6) { ForEach(belge.uyarilar + belge.uyumNotu, id: \.self) { Text($0).fixedSize(horizontal: false, vertical: true) } }.font(.system(size: 12)).foregroundStyle(.secondary)
             Text("Powered by Feridun Akgüngör").font(.system(size: 11)).foregroundStyle(.secondary)
-        }.padding(14).frame(width: 330).background(Color(white: 0.145))
+        }.padding(14).frame(width: 336).background(Color(white: 0.145))
     }
     /// `c`: gösterilen değer = saklanan * c.
     private func s(_ ad: String, _ birim: String, _ y: WritableKeyPath<Obje, Double>, _ a: ClosedRange<Double>, _ c: Double = 1, _ b: Int = 0, _ adim: Double = 1, _ ilk: Double? = nil) -> some View {

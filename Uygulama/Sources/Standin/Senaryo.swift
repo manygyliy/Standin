@@ -64,6 +64,13 @@ import StandinMotor
         if let km = b.kamera, let (r, l) = bolgeCiz(CizimIstegi(arka: a, kamera: km, liste: b.cizilecekler(), duzey: 0, gorunen: Alan(sol: 0, ust: 0, genislik: 2000, yukseklik: 1131))), let c = baglam(l.genislik, l.yukseklik, bit: 8, uzay: a.cs, alfa: false) {
             c.draw(r, in: CGRect(x: 0, y: 0, width: l.genislik, height: l.yukseklik)); let v = Data(bytes: c.data!, count: c.bytesPerRow * l.yukseklik); try? v.write(to: k.appendingPathComponent("onizleme.rgbx")); sonuc["onizleme"] = [l.sol, l.ust, l.genislik, l.yukseklik, c.bytesPerRow]
         }
+        // 16 bit Adobe RGB fotoğraf ve arka plan olarak PSD
+        for (ad, bek) in [("adobe16.tif", "adobe16"), (u.lastPathComponent, "psd'den")] {
+            b.yeni(); b.ac([k.appendingPathComponent(ad)]); b.ac([kadin]); await dinlen()
+            kontrol("\(bek) açılır", b.arka?.genislik == 2000 && b.durum.objeler.count == 1, "\(b.arka?.uzay.ad ?? "") \(b.mesaj ?? "")"); guard b.durum.objeler.count == 1 else { continue }
+            b.uydur(); await dinlen(); resim("9-\(bek == "adobe16" ? "adobe16" : "psd")")
+            let u2 = b.psdYolu()!; var bt = false; b.aktar(u2) { _ in bt = true }; for _ in 0..<1200 where !bt && b.mesaj == nil { await bekle(0.05) }; kontrol("\(bek) PSD yazılır", bt, u2.lastPathComponent + (b.mesaj ?? ""))
+        }
         // Büyük dosya hızı
         if FileManager.default.fileExists(atPath: k.appendingPathComponent("buyuk.jpg").path) {
             b.yeni(); let t0 = Date(); b.ac([k.appendingPathComponent("buyuk.jpg")]); b.ac([kadin]); await dinlen(); sonuc["12000 px açma sn"] = Date().timeIntervalSince(t0)

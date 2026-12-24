@@ -21,4 +21,10 @@ Image.fromarray(m.astype('u1')).save(k + '/8-psd.png')
 try:
     c = np.array(p.composite(force=True).convert('RGB')).astype(int); d = abs(c - m); print('    katmanlardan birleştirme: ortalama fark %.3f, %%99,9 %.0f, en büyük %d' % (d.mean(), np.percentile(d, 99.9), d.max()))
 except Exception as e: print('    bağımsız birleştirme yapılamadı:', e)
+import tifffile
+for f2 in glob.glob(k + '/adobe16-standin-*.ps?'):
+    q = PSDImage.open(f2); t = tifffile.imread(k + '/adobe16.tif'); kontrol('16 bit kalır', q.depth == 16, str(q.depth))
+    icc = q.image_resources.get_data(1039) or b''; kontrol('Adobe RGB profili dosyayla aynı', icc == open('/System/Library/ColorSync/Profiles/AdobeRGB1998.icc', 'rb').read(), f'{len(icc)} bayt')
+    z = q[0].numpy()[..., :3] * 65535; kontrol('16 bit arka plan birebir', np.abs(z - t).max() < 1.01, f'en büyük fark {np.abs(z - t).max():.2f} / 65535')
+kontrol('16 bit PSD bulundu', bool(glob.glob(k + '/adobe16-standin-*.ps?')))
 sys.exit(1 if hata else 0)

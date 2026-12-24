@@ -3,8 +3,15 @@
 set -uo pipefail
 cd "$(dirname "$0")"
 C=$PWD/build/cikti; rm -rf $C; mkdir -p $C; cp test/*.png $C/
-python3 -m venv build/venv && build/venv/bin/pip -q install psd-tools numpy pillow scipy scikit-image 2>&1 | tail -2
+python3 -m venv build/venv && build/venv/bin/pip -q install psd-tools numpy pillow scipy scikit-image tifffile imagecodecs 2>&1 | tail -2
 build/venv/bin/python -c "from PIL import Image; Image.MAX_IMAGE_PIXELS=None; Image.open('$C/salon.png').resize((12000,6786),Image.BICUBIC).save('$C/buyuk.jpg',quality=90)"
+build/venv/bin/python - "$C" <<'P'
+import sys, numpy as np, tifffile
+from PIL import Image
+k = sys.argv[1]; a = np.array(Image.open(k + '/salon.png').convert('RGB')).astype('u2') * 257
+a += np.random.default_rng(0).integers(0, 200, a.shape, dtype='u2') * (a < 65000)
+tifffile.imwrite(k + '/adobe16.tif', a, photometric='rgb', iccprofile=open('/System/Library/ColorSync/Profiles/AdobeRGB1998.icc', 'rb').read())
+P
 build/Standin.app/Contents/MacOS/Standin --senaryo "$C" > $C/gunluk.txt 2>&1 & P=$!
 for i in $(seq 1 300); do kill -0 $P 2>/dev/null || break; sleep 1; done
 kill -9 $P 2>/dev/null && echo "KALDI zaman aşımı" >> $C/gunluk.txt

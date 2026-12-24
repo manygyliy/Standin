@@ -44,7 +44,7 @@ struct Satir: View {
             Text(ad).frame(width: 92, alignment: .leading).onTapGesture(count: 2) { if let i = ilk { ver(i) } }.help(ilk == nil ? "" : "Çift tıkla, başlangıç değerine dönsün")
             Slider(value: Binding(get: { min(aralik.upperBound, max(aralik.lowerBound, deger)) }, set: ver), in: aralik) { b in if b { belge.tut() } else { belge.birak(ad) } }.controlSize(.small).labelsHidden().accessibilityLabel(ad)
             SayiAlani(deger: deger, basamak: basamak, adim: adim, ad: ad, ver: ver).frame(width: 46, height: 18)
-            Text(birim).foregroundStyle(.secondary).frame(width: 20, alignment: .leading)
+            Text(birim).foregroundStyle(.secondary).fixedSize().frame(width: 24, alignment: .leading)
         }.font(.system(size: 13)).frame(height: 24)
     }
 }
