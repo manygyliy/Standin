@@ -119,15 +119,20 @@ func kapsar(_ n: [Nokta], pay: Double, _ g: Int, _ y: Int) -> Alan {
     return Alan(sol: l, ust: u, genislik: t(x1.rounded(.up), g) - l, yukseklik: t(y1.rounded(.up), y) - u)
 }
 
-/// Bir objenin bütün katmanları, alttan üste. `olcek`: kameranın tam boya oranı (önizlemede < 1); piksel birimli ayarlar bununla çarpılır.
+func daralt(_ a: Alan, _ s: Alan?, pay: Int) -> Alan {
+    guard let s else { return a }
+    return a.kesisim(Alan(sol: s.sol - pay, ust: s.ust - pay, genislik: s.genislik + 2 * pay, yukseklik: s.yukseklik + 2 * pay))
+}
+
+/// Bir objenin bütün katmanları, alttan üste. `olcek`: kameranın tam boya oranı (önizlemede < 1); piksel birimli ayarlar bununla çarpılır. `sinir`: yalnızca görünen bölge gerekiyorsa.
 public func ciz(obje o: ObjeKaynagi, kamera k: Kamera, yerlesim y: Yerlesim, ayar a: CizimAyari, renk: RenkTablosu, olcek: Double = 1,
-                iptal: () -> Bool = { false }) throws -> [Katman] {
+                sinir: Alan? = nil, iptal: () -> Bool = { false }) throws -> [Katman] {
     let d = try Donusum(o, k, y); var out: [Katman] = []
-    if a.dusenKoyuluk > 0, let g = dusenGolge(o, k, y, a, d) { out.append(g) }
+    if a.dusenKoyuluk > 0, let g = dusenGolge(o, k, y, a, d, sinir) { out.append(g) }
     if iptal() { throw MotorHatasi.iptal }
-    if a.temasKoyuluk > 0, let g = temasGolgesi(o, k, y, a, d) { out.append(g) }
+    if a.temasKoyuluk > 0, let g = temasGolgesi(o, k, y, a, d, sinir) { out.append(g) }
     if iptal() { throw MotorHatasi.iptal }
-    let sig = a.yumusat * olcek, alan = kapsar(try objeKoseleri(o, k, y), pay: 2 + 3 * sig, k.genislik, k.yukseklik)
+    let sig = a.yumusat * olcek, alan = daralt(kapsar(try objeKoseleri(o, k, y), pay: 2 + 3 * sig, k.genislik, k.yukseklik), sinir, pay: Int(18 + 3 * sig))
     guard !alan.bos else { return out }
     var p = ornekle(o, d, alan)
     if iptal() { throw MotorHatasi.iptal }

@@ -15,7 +15,7 @@ extension Kamera {
 }
 
 /// Işığın siluetten geçip zemine düşen izdüşümü. Yumuşaklık, gölgeyi düşüren noktanın uzaklığıyla artar.
-func dusenGolge(_ o: ObjeKaynagi, _ k: Kamera, _ y: Yerlesim, _ a: CizimAyari, _ d: Donusum) -> Katman? {
+func dusenGolge(_ o: ObjeKaynagi, _ k: Kamera, _ y: Yerlesim, _ a: CizimAyari, _ d: Donusum, _ sinir: Alan?) -> Katman? {
     let Z = Kamera.Zemin(k, y.zemin)
     guard let F = Z.konum(y.ayak.x, y.ayak.y) else { return nil }
     let m = y.boyMetre / max(1, d.ky - Double(o.kutu.ust))        // kaynak pikseli kaç metre
@@ -31,7 +31,7 @@ func dusenGolge(_ o: ObjeKaynagi, _ k: Kamera, _ y: Yerlesim, _ a: CizimAyari, _
     for i in 0...24 { let L = Lm * 1.1 * Double(i) / 24, r = 0.05 + L * yum * 1.5
         for (e, q) in [(min(a0, a1) - r, 0.0), (max(a0, a1) + r, 0.0)] { if let p = Z.piksel(F.0 + e * w.0 + (L + q) * yon.0, F.1 + e * w.1 + (L + q) * yon.1), p.y > k.ufukY(p.x) { kose.append(p) } } }
     guard kose.count > 2 else { return nil }
-    let alan = kapsar(kose, pay: 3, k.genislik, k.yukseklik); guard !alan.bos else { return nil }
+    let alan = daralt(kapsar(kose, pay: 3, k.genislik, k.yukseklik), sinir, pay: 0); guard !alan.bos else { return nil }
     let W = alan.genislik, renk = a.golgeRengi.map { UInt16(min(1, max(0, $0)) * 65535 + 0.5) }, koyu = Float(min(1, a.dusenKoyuluk))
     let disk = (0..<12).map { i -> (Double, Double) in let r = sqrt((Double(i) + 0.5) / 12), t = Double(i) * 2.399963; return (r * cos(t), r * sin(t)) }
     var px = [UInt16](repeating: 0, count: W * alan.yukseklik * 4)
@@ -62,7 +62,7 @@ func temasNoktalari(_ o: ObjeKaynagi, _ d: Donusum) -> [(Nokta, Double)] {
 }
 
 /// Tabanın dibindeki dar ve koyu temas karanlığı; metre cinsinden, zemin düzleminde hesaplanır.
-func temasGolgesi(_ o: ObjeKaynagi, _ k: Kamera, _ y: Yerlesim, _ a: CizimAyari, _ d: Donusum) -> Katman? {
+func temasGolgesi(_ o: ObjeKaynagi, _ k: Kamera, _ y: Yerlesim, _ a: CizimAyari, _ d: Donusum, _ sinir: Alan?) -> Katman? {
     let Z = Kamera.Zemin(k, y.zemin), R = max(0.005, a.temasYaricap * y.boyMetre / 1.8)
     let n = temasNoktalari(o, d).compactMap { p, w in Z.konum(p.x, p.y).map { ($0.0, $0.1, w) } }
     guard n.count > 1 else { return nil }
@@ -70,10 +70,10 @@ func temasGolgesi(_ o: ObjeKaynagi, _ k: Kamera, _ y: Yerlesim, _ a: CizimAyari,
     var kose: [Nokta] = []
     for (x, z, _) in n { for (i, j) in [(-1.0, -1.0), (1, -1), (-1, 1), (1, 1)] { if let p = Z.piksel(x + i * genis * 1.8, max(0.05, z + j * genis * 1.8)) { kose.append(p) } } }
     guard kose.count > 2 else { return nil }
-    let alan = kapsar(kose, pay: 2, k.genislik, k.yukseklik); guard !alan.bos else { return nil }
+    let tum = kapsar(kose, pay: 2, k.genislik, k.yukseklik), alan = daralt(tum, sinir, pay: 0); guard !alan.bos else { return nil }
     let xs = n.map(\.0), ds = Swift.max(1e-4, (xs.max()! - xs.min()!) / Double(n.count))
     // Kaba ızgarada hesap, ara değer.
-    let adim = max(1, min(alan.genislik / 90, alan.yukseklik / 40)), gw = alan.genislik / adim + 2, gh = alan.yukseklik / adim + 2
+    let adim = max(1, min(tum.genislik / 90, tum.yukseklik / 40)), gw = alan.genislik / adim + 2, gh = alan.yukseklik / adim + 2
     var g = [Float](repeating: 0, count: gw * gh)
     g.paralelYaz(satir: gh) { r, q in for j in r { for i in 0..<gw {
         guard let G = Z.konum(Double(alan.sol + i * adim) + 0.5, Double(alan.ust + j * adim) + 0.5) else { continue }
