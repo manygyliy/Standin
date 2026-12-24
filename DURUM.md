@@ -11,7 +11,8 @@ Kaynak: kullanıcının proje belgesi (`docs/PROJE.md`). Yeni sohbet buradan dev
 - Tasarım yönü: **Set** (fotoğraf uçtan uca, tutamaçlar objenin üstünde) + **Prova** (3×3 renk tablosu).
 - `StandinMotor` yalnız Foundation; Linux'ta test edilir. `StandinDosya` katmanlı PSD/PSB yazar. Uygulama `Uygulama/`.
 - Renk pikselle pişirilmez: Photoshop'a Eğriler (Işık) ve Kanal Karıştırıcı (Doygunluk) katmanı olarak gider; önizleme aynı tabloyu kullanır.
-- Katmanlar alttan üste: Düşen gölge ve Temas gölgesi (Çarpma), Obje, ona kırpılı Işık, Doygunluk, Gren (Doğrusal Işık). Karışım kodlanmış değerlerde yapılır, Photoshop gibi. Yeniden örnekleme doğrusal ışıkta.
+- Katmanlar alttan üste: Düşen gölge ve Temas gölgesi (Çarpma), Obje, ona kırpılı Işık, Doygunluk, Gölgeli yan (Çarpma), Yönlü ışık (Doğrusal Soldurma/Ekle), Gren (Doğrusal Işık). Karışım kodlanmış değerlerde yapılır, Photoshop gibi. Yeniden örnekleme doğrusal ışıkta.
+- **Yönlü ışık** (`YonIsigi.swift`, kullanıcı isteği): silüetten kabartma çıkarılır, gölgeyle aynı güneş yönü kullanılır. Yön "Sahneye uydur"da karenin en parlak bölgesinden önerilir (115 fotoğrafın 33'ünde öneri verdi; gözle bakınca iç mekân pencerelerinde çoğu doğru, dış mekânda sık yanlış). Bu yüzden Işığı göster, güneş tutamacı ve sürgüler var; elle verilen yöne otomatik dokunmaz.
 - Otomatik ufuk yalnız öneridir, kesik çizgiyle gösterilir.
 - Asıl dosyanın üstüne yazılmaz; PSD fotoğrafın yanına numaralı adla iner.
 
