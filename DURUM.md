@@ -3,7 +3,7 @@
 Kaynak: kullanıcının proje belgesi (`docs/PROJE.md`). Yeni sohbet buradan devam eder.
 
 ## Şu an
-Uygulama yazıldı, Mac derlemesi GitHub Actions'ta (`.github/workflows/mac.yml`); sonuç ve ekran görüntüleri `dagitim/` içine döner. GPT'nin revize 1 motoru sınandı (`docs/GPT-MOTOR-REVIZE-1-SONUC.md`): ufuk bulucusu ikinci görüş olarak alındı, gerisi bizim motor. Yeni revize istenmedi.
+**İlk çalışan sürüm teslim edildi** (kod d16f497, `dagitim/Standin.zip`). Mac derlemesi ve gerçek pencerede fare/klavye testi GitHub Actions'ta (`.github/workflows/mac.yml`); sonuç, günlük ve ekranlar `dagitim/` içine döner. Eleştirmen bir tur baktı, 10 bulgunun 9'u düzeltildi; 6. (düşen gölge zayıf) testteki 45° güneş açısından geliyordu. GPT'nin revize 1 motoru sınandı (`docs/GPT-MOTOR-REVIZE-1-SONUC.md`): ufuk bulucusu ikinci görüş olarak alındı, gerisi bizim motor. Yeni revize istenmedi.
 
 ## Kararlar
 - Adı Standin. Görünen sürüm 1.1. "Powered by Feridun Akgüngör".
