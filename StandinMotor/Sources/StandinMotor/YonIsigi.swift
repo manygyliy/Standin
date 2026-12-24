@@ -128,5 +128,5 @@ public func isikRengi(_ sahne: Piksel16, uzay: RenkUzayi) -> [Double] {
     var t = SIMD4<Float>.zero; for (_, p) in v.prefix(v.count * 6 / 100) { t += p }
     let m = max(t.x, t.y, t.z); guard m > 0 else { return YonIsigi().renk }
     // Obje genel ışığa zaten uyduruldu; burada yalnız güneşin ondan farkı kadar renk gerekir.
-    return [t.x, t.y, t.z].map { max(0.4, Double($0 / m).squareRoot()) }
+    return [t.x, t.y, t.z].map { max(0.3, pow(Double($0 / m), 0.8)) }
 }
