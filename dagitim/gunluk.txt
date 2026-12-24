@@ -1,1 +1,17 @@
+GEÇTİ  fotoğraf ve PNG birlikte açılır 
+GEÇTİ  renk uzayı ICC 0.21405226 [[0.41241260254648215, 0.3576208701579868, 0.18039785351545215], [0.21266436585458565, 0.7151662895125523, 0.07216345853963496], [0.01930782936265264, 0.11912543514166178, 0.9499841679730178]]
+GEÇTİ  sürükleyince ayak yerine gelir Nokta(x: 1000.0, y: 938.0)
+GEÇTİ  boy metre olarak değişmez 538.3540178121732 px
+GEÇTİ  cetvel boyu büyütür 1.9834015963800435
+KALDI  geri al boyu döndürür 
+KALDI  gölge tutamacı 
+KALDI uygulama çöktü (çıkış 133)
+{'codes': '0x0000000000000001, 0x00000001009ba550', 'rawCodes': [1, 4305167696], 'type': 'EXC_BREAKPOINT', 'signal': 'SIGTRAP'} {'flags': 0, 'code': 5, 'namespace': 'SIGNAL', 'indicator': 'Trace/BPT trap: 5', 'byProc': 'exc handler', 'byPid': 4253} None
+   Standin Swift runtime failure: Unexpectedly found nil while unwrapping an Optional value 0 /<compiler-generated> None
+   Standin Senaryo.calistir() 968 Senaryo.swift 48
+   Standin closure #4 in Temsilci.applicationDidFinishLaunching(_:) 1 Baslat.swift 24
+   Standin partial apply for closure #4 in Temsilci.applicationDidFinishLaunching(_:) 1 /<compiler-generated> None
+   Standin specialized thunk for @escaping @isolated(any) @callee_guaranteed @async () -> (@out A) 1 /<compiler-generated> None
+   Standin partial apply for specialized thunk for @escaping @isolated(any) @callee_guaranteed @async () -> (@out A) 1 /<compiler-generated> None
+   libswift_Concurrency.dylib completeTaskWithClosure(swift::AsyncContext*, swift::SwiftError*) 1 None None
 KALDI  PSD yok
