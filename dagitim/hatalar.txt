@@ -1,2 +1,0 @@
-    |                                  `- error: overlapping accesses to 'd.objeler', but modification requires exclusive access; consider copying to a local variable
-/Users/runner/work/Standin/Standin/Uygulama/Sources/Standin/Belge.swift:250:34: error: overlapping accesses to 'd.objeler', but modification requires exclusive access; consider copying to a local variable
