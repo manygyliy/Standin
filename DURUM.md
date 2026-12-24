@@ -3,7 +3,7 @@
 Kaynak: kullanıcının proje belgesi (`docs/PROJE.md`). Yeni sohbet buradan devam eder.
 
 ## Şu an
-Aşama 0. Üç tasarım yönü hazırlanıyor (`tasarim/yonler/`), kullanıcı seçecek. Motoru GPT yazıyor (`docs/GPT-MOTOR-GOREVI.md`), kullanıcı zip olarak getirecek.
+Aşama 0. Üç tasarım yönü hazır (`tasarim/yonler/`: Set, Plan, Prova); kullanıcı birini seçecek. Motoru GPT yazıyor (`docs/GPT-MOTOR-GOREVI.md`), kullanıcı zip olarak getirecek.
 
 ## Kararlar
 - Adı Standin. Görünen sürüm 1.1. "Powered by Feridun Akgüngör".
