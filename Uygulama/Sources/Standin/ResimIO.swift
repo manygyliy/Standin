@@ -77,9 +77,8 @@ final class ArkaPlan: @unchecked Sendable {
     /// 0: tam boy; her düzey öncekinin yarısı.
     let duzeyler: [Duzey]
 
-    init(_ url: URL) throws {
-        self.url = url
-        let (r, odak) = try resimAc(url); odak35 = odak
+    init(_ url: URL, _ r: CGImage, _ odak: Double?) throws {
+        self.url = url; odak35 = odak
         genislik = r.width; yukseklik = r.height; bit = r.bitsPerComponent > 8 ? 16 : 8
         let src = CGImageSourceCreateWithURL(url as CFURL, nil), oz = src.flatMap { CGImageSourceCopyPropertiesAtIndex($0, 0, nil) as? [CFString: Any] }
         dpi = (oz?[kCGImagePropertyDPIWidth] as? NSNumber)?.doubleValue ?? 72
@@ -143,8 +142,8 @@ final class ArkaPlan: @unchecked Sendable {
 }
 
 /// Şeffaf PNG'yi (veya PSD/TIFF'i) belgenin renk uzayına çevirip motora hazırlar.
-func objeAc(_ url: URL, _ b: ArkaPlan) throws -> ObjeKaynagi {
-    let (r, _) = try resimAc(url), w = r.width, h = r.height
+func objeAc(_ url: URL, _ r: CGImage, _ b: ArkaPlan) throws -> ObjeKaynagi {
+    let w = r.width, h = r.height
     guard ![.none, .noneSkipFirst, .noneSkipLast].contains(r.alphaInfo) else { throw Uyari("\(url.lastPathComponent) şeffaf değil. Dekupe edilmiş bir PNG gerekli.") }
     var p = [UInt16](repeating: 0, count: w * h * 4)
     let ok = p.withUnsafeMutableBytes { d -> Bool in

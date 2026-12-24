@@ -7,7 +7,7 @@ struct SayiAlani: NSViewRepresentable {
     var ver: (Double) -> Void
     func makeCoordinator() -> K { K(self) }
     func makeNSView(context: Context) -> NSTextField {
-        let f = NSTextField(); f.delegate = context.coordinator; f.isBordered = false; f.drawsBackground = false; f.focusRingType = .none; f.alignment = .right; f.textColor = .white
+        let f = NSTextField(); f.delegate = context.coordinator; f.cell?.allowsUndo = false; f.isBordered = false; f.drawsBackground = false; f.focusRingType = .none; f.alignment = .right; f.textColor = .white
         f.font = .monospacedDigitSystemFont(ofSize: boy, weight: .medium); f.setAccessibilityLabel(ad); f.lineBreakMode = .byClipping; f.stringValue = tr(deger, basamak); return f
     }
     func updateNSView(_ f: NSTextField, context: Context) { context.coordinator.u = self; if !context.coordinator.yaziyor { let s = tr(deger, basamak); if f.stringValue != s { f.stringValue = s } } }

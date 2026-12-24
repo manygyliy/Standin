@@ -18,7 +18,7 @@ struct Pencere: View {
         HStack(spacing: 0) {
             ZStack {
                 TuvalGorunumu(tuval: tuval)
-                if belge.arka == nil { Bos(ac: ekran.ac) }
+                if belge.arka == nil { Bos(aciliyor: belge.is_ != nil, ac: ekran.ac) }
                 else {
                     VStack(spacing: 10) {
                         if belge.arac != .sec || belge.bekleyenOlcu != nil { AracCubugu(belge: belge) }
@@ -44,12 +44,12 @@ struct Pencere: View {
 }
 
 private struct Bos: View {
-    var ac: () -> Void
+    var aciliyor: Bool, ac: () -> Void
     var body: some View {
         VStack(spacing: 14) {
-            Text("Fotoğrafı buraya bırak").font(.system(size: 30, weight: .semibold))
+            Text(aciliyor ? "Açılıyor" : "Fotoğrafı buraya bırak").font(.system(size: 30, weight: .semibold))
             Text("Sonra şeffaf PNG'yi üstüne bırak. İkisini birlikte de bırakabilirsin.").font(.system(size: 15)).foregroundStyle(.secondary)
-            Button("Fotoğraf seç", action: ac).buttonStyle(Dolu()).padding(.top, 8)
+            Button("Fotoğraf seç", action: ac).buttonStyle(Dolu()).padding(.top, 8).disabled(aciliyor)
         }.frame(maxWidth: .infinity, maxHeight: .infinity)
         .overlay(alignment: .bottom) { Text("Powered by Feridun Akgüngör").font(.system(size: 12)).foregroundStyle(.secondary).padding(20) }
     }
@@ -87,7 +87,7 @@ private struct AracCubugu: View {
                 Text("m")
                 Button("Uygula") {
                     NSApp.keyWindow?.makeFirstResponder(nil)
-                    DispatchQueue.main.async { if let q = belge.bekleyenOlcu { belge.bekleyenOlcu = nil; belge.arac = .sec; belge.degistir("Bilinen ölçü") { $0.sahne.olculer.append(Olcu(alt: q.0, ust: q.1, metre: metre)) } } }
+                    DispatchQueue.main.async { if let q = belge.bekleyenOlcu { belge.bekleyenOlcu = nil; belge.arac = .sec; belge.degistir("Bilinen ölçü") { $0.sahne.olculer.append(Olcu(alt: q.0, ust: q.1, metre: metre)); $0.sahne.kameraYuksekligi = nil } } }
                 }.buttonStyle(Sade(secili: true))
             } else {
                 switch belge.arac {
@@ -108,7 +108,7 @@ private struct Serit: View {
     @ObservedObject var belge: Belge; @ObservedObject var ekran: Ekran; let tuval: Tuval
     var body: some View {
         VStack(spacing: 8) {
-            if let u = belge.uyarilar.first ?? belge.uyumNotu.first { Text(u).font(.system(size: 13)).lineLimit(2).padding(.horizontal, 12).padding(.vertical, 6).background(zeminRenk.opacity(0.92), in: RoundedRectangle(cornerRadius: 7)) }
+            if let u = belge.seritNotu { Text(u).font(.system(size: 13)).lineLimit(2).padding(.horizontal, 12).padding(.vertical, 6).background(zeminRenk.opacity(0.92), in: RoundedRectangle(cornerRadius: 7)) }
             ViewThatFits(in: .horizontal) { icerik(dar: false); icerik(dar: true) }
         }
     }
@@ -231,7 +231,7 @@ private struct Ayrinti: View {
         Divider().padding(.vertical, 6)
         s("Temas gölgesi", "%", \.cizim.temasKoyuluk, 0...100, 100, 0, 1, 70); s("Yayılması", "cm", \.cizim.temasYaricap, 1...40, 100, 0, 1, 9)
         HStack { Text("Gölge rengi").font(.system(size: 13)); Spacer()
-            ColorPicker("", selection: Binding(get: { let r = o.cizim.golgeRengi; return Color(red: r[0], green: r[1], blue: r[2]) }, set: { c in if let n = NSColor(c).usingColorSpace(.sRGB) { belge.objeyi("Gölge rengi") { $0.cizim.golgeRengi = [n.redComponent, n.greenComponent, n.blueComponent] } } }), supportsOpacity: false).labelsHidden() }
+            ColorPicker("", selection: Binding(get: { let r = o.cizim.golgeRengi; return Color(red: r[0], green: r[1], blue: r[2]) }, set: { c in if let n = NSColor(c).usingColorSpace(.sRGB) { belge.topla("Gölge rengi") { $0.cizim.golgeRengi = [n.redComponent, n.greenComponent, n.blueComponent] } } }), supportsOpacity: false).labelsHidden() }
     }
     @ViewBuilder private func kenar(_ o: Obje) -> some View {
         s("Kenarı kıs", "%", \.cizim.kenarKis, 0...90, 100, 0, 1, 0); s("Kenar temizliği", "%", \.cizim.kenarTemizle, 0...100, 100, 0, 1, 0); s("Yumuşat", "px", \.cizim.yumusat, 0...6, 1, 1, 0.1, 0)

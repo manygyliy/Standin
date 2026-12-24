@@ -10,6 +10,15 @@ import sys, numpy as np, tifffile
 from PIL import Image
 k = sys.argv[1]; a = np.array(Image.open(k + '/salon.png').convert('RGB')).astype('u2') * 257
 a += np.random.default_rng(0).integers(0, 200, a.shape, dtype='u2') * (a < 65000)
+Image.open(k + '/salon.png').convert('RGB').resize((400, 226)).save(k + '/dolu.png')
+from psd_tools import PSDImage
+import struct
+# Photoshop'un şeffaf dosyası: negatif katman sayısı, birleşik görüntüde dördüncü kanal saydamlık
+im = Image.open(k + '/kadin.png').convert('RGBA'); p = PSDImage.new('RGBA', im.size); p.create_pixel_layer(im, name='Kadin')
+p._record.layer_and_mask_information.layer_info.layer_count = -1; p.save(k + '/dekupe.psd')
+b = open(k + '/dekupe.psd', 'rb').read(); i = 26
+for _ in range(3): i += 4 + struct.unpack('>I', b[i:i + 4])[0]
+open(k + '/dekupe.psd', 'wb').write(b[:i] + b'\0\0' + np.array(im).transpose(2, 0, 1).tobytes())
 tifffile.imwrite(k + '/adobe16.tif', a, photometric='rgb', iccprofile=open('/System/Library/ColorSync/Profiles/AdobeRGB1998.icc', 'rb').read())
 P
 build/Standin.app/Contents/MacOS/Standin --senaryo "$C" > $C/gunluk.txt 2>&1 & P=$!

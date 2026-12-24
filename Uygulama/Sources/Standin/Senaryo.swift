@@ -45,6 +45,13 @@ import StandinMotor
         if let y = T.yerler() { await surukle(y.cetvelUst, CGPoint(x: y.cetvelUst.x, y: y.cetvelUst.y - 40)) ; let m = S.yer.boyMetre; kontrol("cetvel boyu büyütür", m > 1.8 && m < 2.6, "\(m)") }
         b.geri.undo(); await dinlen(); kontrol("geri al boyu döndürür", abs((b.seciliObje?.yer.boyMetre ?? 0) - 1.72) < 1e-9)
         b.geri.redo(); kontrol("yinele", (b.seciliObje?.yer.boyMetre ?? 0) > 1.8); b.geri.undo(); await dinlen()
+        // Klavyeyle boy yazma: gerçek tuş olayları
+        func alan(_ v: NSView) -> NSTextField? { if let f = v as? NSTextField, f.isEditable, f.accessibilityLabel() == "Boy" { return f }; for x in v.subviews { if let f = alan(x) { return f } }; return nil }
+        if let f = t.pencere.contentView.flatMap(alan) {
+            t.pencere.makeFirstResponder(f); f.currentEditor()?.selectAll(nil)
+            for (c, kod) in [("1", 18), (",", 47), ("6", 22), ("5", 23), ("\r", 36)] as [(String, UInt16)] { for tur in [NSEvent.EventType.keyDown, .keyUp] { if let e = NSEvent.keyEvent(with: tur, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: t.pencere.windowNumber, context: nil, characters: c, charactersIgnoringModifiers: c, isARepeat: false, keyCode: kod) { t.pencere.sendEvent(e) } }; await bekle(0.03) }
+            await dinlen(); kontrol("klavyeyle boy yazılır", abs(S.yer.boyMetre - 1.65) < 1e-9, "\(S.yer.boyMetre)"); b.geri.undo(); await dinlen(); kontrol("yazılan boy geri alınır", abs(S.yer.boyMetre - 1.72) < 1e-9)
+        } else { kontrol("boy alanı", false) }
         // Güneş tutamacı
         if let y = T.yerler(), let g = y.golge { let e = S.cizim.golgeYonu; await surukle(g, CGPoint(x: y.ayak.x + 260, y: y.ayak.y + 40)); let c = S.cizim; kontrol("gölge tutamacı güneşi çevirir", c.golgeYonu != e, "yön \(c.golgeYonu) yükseklik \(c.gunesYuksekligi)") } else { kontrol("gölge tutamacı", false) }
         b.uydur(); await dinlen(); kontrol("sahneye uydur ısıtır", S.renk.kirmizi > 0.2 && S.renk.mavi < -0.3, "\(S.renk) \(b.uyumNotu)")
@@ -55,7 +62,7 @@ import StandinMotor
         b.arac = .olcu; await surukle(T.v(Nokta(1590, 660)), T.v(Nokta(1590, 310))); resim("7-olcu"); b.bekleyenOlcu = nil; b.arac = .sec
 
         // Kaydet, aç: aynı durum
-        let p = k.appendingPathComponent("deneme.standin"); b.kaydet(p); let s = b.durum; b.yeni(); b.projeAc(p); await dinlen(); kontrol("proje aynen açılır", b.durum == s, b.mesaj ?? "")
+        let p = k.appendingPathComponent("deneme.standin"); b.kaydet(p); let s = b.durum; b.yeni(); b.ac([p]); await dinlen(); kontrol("açılan proje kaydedilmiş sayılır", !b.kirli); kontrol("proje aynen açılır", b.durum == s, b.mesaj ?? "")
         // PSD
         let u = b.psdYolu()!; var bitti = false; b.aktar(u) { _ in bitti = true }; for _ in 0..<1200 where !bitti && b.mesaj == nil { await bekle(0.05) }
         kontrol("PSD yazıldı", bitti, u.lastPathComponent + (b.mesaj ?? ""))
@@ -71,6 +78,8 @@ import StandinMotor
             b.uydur(); await dinlen(); resim("9-\(bek == "adobe16" ? "adobe16" : "psd")")
             let u2 = b.psdYolu()!; var bt = false; b.aktar(u2) { _ in bt = true }; for _ in 0..<1200 where !bt && b.mesaj == nil { await bekle(0.05) }; kontrol("\(bek) PSD yazılır", bt, u2.lastPathComponent + (b.mesaj ?? ""))
         }
+        let onceki = b.durum; b.ac([k.appendingPathComponent("dolu.png")]); await dinlen(); kontrol("dolu görsel fotoğrafın yerine geçmez", b.durum == onceki && b.mesaj != nil, b.mesaj ?? "")
+        b.yeni(); b.ac([foto]); await dinlen(); b.ac([k.appendingPathComponent("dekupe.psd")]); await dinlen(); kontrol("dekupe PSD obje olur", b.arka?.url == foto && b.durum.objeler.count == 1, b.mesaj ?? "")
         // Büyük dosya hızı
         if FileManager.default.fileExists(atPath: k.appendingPathComponent("buyuk.jpg").path) {
             b.yeni(); let t0 = Date(); b.ac([k.appendingPathComponent("buyuk.jpg")]); b.ac([kadin]); await dinlen(); sonuc["12000 px açma sn"] = Date().timeIntervalSince(t0)

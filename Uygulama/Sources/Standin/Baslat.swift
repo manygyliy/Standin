@@ -14,7 +14,7 @@ import UniformTypeIdentifiers
     var pencere: NSWindow!; private var bekleyen: [URL] = [], hazir = false
 
     func applicationDidFinishLaunching(_ n: Notification) {
-        menu()
+        menu(); belge.kapatmaIzni = { [unowned self] in kapatilabilir() }
         ekran.ac = { [unowned self] in ac(nil) }; ekran.objeAc = { [unowned self] in ac(nil) }; ekran.gonder = { [unowned self] in gonder(nil) }
         let g = NSScreen.main?.visibleFrame.size ?? NSSize(width: 1440, height: 900)
         pencere = NSWindow(contentRect: NSRect(x: 0, y: 0, width: min(1440, g.width * 0.92), height: min(880, g.height * 0.9)), styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
@@ -51,15 +51,35 @@ import UniformTypeIdentifiers
         default: return true }
     }
     @objc func hakkinda(_ s: Any?) { NSApp.orderFrontStandardAboutPanel(options: [.credits: NSAttributedString(string: "Powered by Feridun Akgüngör", attributes: [.foregroundColor: NSColor.labelColor, .font: NSFont.systemFont(ofSize: 12)])]) }
-    @objc func yeni(_ s: Any?) { belge.yeni() }
+    @objc func yeni(_ s: Any?) { if kapatilabilir() { belge.yeni() } }
+    /// Kaydedilmemiş iş varsa sorar; false: vazgeçildi.
+    func kapatilabilir() -> Bool {
+        guard belge.kirli else { return true }
+        let a = NSAlert(); a.messageText = "Bu çalışma kaydedilsin mi?"; a.informativeText = "Kaydetmezsen yerleşim ve ayarlar silinir. Fotoğraf ve PNG dosyaların değişmez."
+        a.addButton(withTitle: "Kaydet"); a.addButton(withTitle: "Vazgeç"); a.addButton(withTitle: "Kaydetme")
+        switch a.runModal() {
+        case .alertFirstButtonReturn:
+            if let u = belge.kayit { belge.kaydet(u) } else {
+                let p = kaydetPaneli("standin", belge.arka?.url.deletingPathExtension().lastPathComponent ?? "Proje"); guard p.runModal() == .OK, let u = p.url else { return false }; belge.kaydet(u)
+            }
+            return !belge.kirli
+        case .alertThirdButtonReturn: belge.temizSay(); return true
+        default: return false
+        }
+    }
+    func windowShouldClose(_ w: NSWindow) -> Bool { kapatilabilir() }
+    func applicationShouldTerminate(_ a: NSApplication) -> NSApplication.TerminateReply { kapatilabilir() ? .terminateNow : .terminateCancel }
     @objc func ac(_ s: Any?) {
         let p = NSOpenPanel(); p.allowsMultipleSelection = true; p.message = belge.arka == nil ? "Fotoğrafı seç. İstersen şeffaf PNG'yi de birlikte seç." : "Şeffaf PNG'yi seç."
         p.beginSheetModal(for: pencere) { r in if r == .OK { MainActor.assumeIsolated { self.belge.ac(p.urls) } } }
     }
     @objc func kaydet(_ s: Any?) { if let u = belge.kayit { belge.kaydet(u) } else { farkliKaydet(s) } }
     @objc func farkliKaydet(_ s: Any?) { kaydetPaneli("standin", belge.arka?.url.deletingPathExtension().lastPathComponent ?? "Proje") { self.belge.kaydet($0) } }
+    private func kaydetPaneli(_ uz: String, _ ad: String) -> NSSavePanel {
+        let p = NSSavePanel(); p.nameFieldStringValue = "\(ad).\(uz)"; if let t = UTType(filenameExtension: uz) { p.allowedContentTypes = [t] }; p.directoryURL = belge.arka?.url.deletingLastPathComponent(); return p
+    }
     private func kaydetPaneli(_ uz: String, _ ad: String, _ f: @escaping @MainActor (URL) -> Void) {
-        let p = NSSavePanel(); p.nameFieldStringValue = "\(ad).\(uz)"; if let t = UTType(filenameExtension: uz) { p.allowedContentTypes = [t] }; p.directoryURL = belge.arka?.url.deletingLastPathComponent()
+        let p = kaydetPaneli(uz, ad)
         p.beginSheetModal(for: pencere) { r in if r == .OK, let u = p.url { MainActor.assumeIsolated { f(u) } } }
     }
     @objc func gonder(_ s: Any?) {

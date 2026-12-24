@@ -44,6 +44,12 @@ struct Durum: Codable, Equatable {
     /// Her adım kendi grubunda; macOS'un olay başına gruplaması birkaç adımı birleştirebiliyor.
     let geri: UndoManager = { let g = UndoManager(); g.groupsByEvent = false; return g }()
     var kayit: URL?
+    private var kayitli = Durum()
+    /// Son kayıttan ya da açılıştan beri değişen bir şey var mı.
+    var kirli: Bool { arka != nil && durum != kayitli }
+    func temizSay() { kayitli = durum }
+    /// Açık işi kapatacak adımdan önce sorulur.
+    var kapatmaIzni: () -> Bool = { true }
     private var ufukSaglam = false
     var yenile: () -> Void = {}
     private var tutulan: Durum?
@@ -69,6 +75,13 @@ struct Durum: Codable, Equatable {
             b.degisti()
         } }
         geri.setActionName(ad); if ac { geri.endUndoGrouping() }
+    }
+
+    /// Renk tekerleği gibi bitişini bildirmeyen sürekli denetimler: duraklayınca tek adım olur.
+    private var toplayan: DispatchWorkItem?
+    func topla(_ ad: String, _ f: (inout Obje) -> Void) {
+        tut(); objeyi(ad, f); toplayan?.cancel()
+        let i = DispatchWorkItem { [weak self] in MainActor.assumeIsolated { self?.birak(ad) } }; toplayan = i; DispatchQueue.main.asyncAfter(deadline: .now() + 0.6, execute: i)
     }
 
     var seciliObje: Obje? { durum.objeler.first { $0.id == secili } }
@@ -98,43 +111,61 @@ struct Durum: Codable, Equatable {
 
     // MARK: Açma
 
+    private var siradaki: [URL] = []
+    /// Dosyalar arka planda okunur. Birlikte bırakılınca dolu görsel fotoğraftır, şeffaf olan obje.
     func ac(_ urller: [URL]) {
-        // Birlikte bırakılınca dolu görsel fotoğraftır, şeffaf olan obje.
-        for (u, saydam) in urller.map({ ($0, saydamMi($0)) }).sorted(by: { !$0.1 && $1.1 }) {
-            if u.pathExtension.lowercased() == "standin" { projeAc(u) }
-            else if saydam { if arka == nil { mesaj = "Önce fotoğrafı bırak, sonra şeffaf PNG'yi." } else { objeEkle(u) } }
-            else if durum.objeler.isEmpty { arkaPlanAc(u) }
-            else { mesaj = "\(u.lastPathComponent) şeffaf değil. Yeni bir fotoğrafla başlamak için Dosya > Yeni." }
+        if is_ != nil { siradaki += urller; return }
+        if let p = urller.first(where: { $0.pathExtension.lowercased() == "standin" }) { if kapatmaIzni() { projeAc(p) }; return }
+        guard !urller.isEmpty else { return }
+        is_ = "Açılıyor"; ilerleme = 0; let mevcut = arka
+        Task.detached(priority: .userInitiated) {
+            var yeniArka: (ArkaPlan, UfukAdayi?)?, objeler: [(URL, ObjeKaynagi)] = [], notu: String?
+            let okunan = urller.map { u in (u, Result { try resimAc(u) }) }.map { u, r in (u, r, (try? r.get()).map { saydamMi($0.0) } ?? false) }.sorted { !$0.2 && $1.2 }
+            for (u, r, saydam) in okunan {
+                do {
+                    let (g, odak) = try r.get()
+                    if saydam {
+                        guard let a = yeniArka?.0 ?? mevcut else { notu = "Önce fotoğrafı bırak, sonra şeffaf PNG'yi."; continue }
+                        objeler.append((u, try objeAc(u, g, a)))
+                    } else if mevcut != nil || yeniArka != nil { notu = "\(u.lastPathComponent) içinde şeffaf alan yok, obje olarak eklenmedi. Başka bir fotoğrafla başlamak için Dosya > Yeni." }
+                    else {
+                        let a = try ArkaPlan(u, g, odak), (p, w, h) = a.gri()
+                        yeniArka = (a, ufukAdaylari(gri: p, genislik: w, yukseklik: h, tamGenislik: a.genislik, tamYukseklik: a.yukseklik, odak35mm: a.odak35).first); notu = notu ?? a.uyari
+                    }
+                } catch { notu = error.localizedDescription }
+            }
+            let ya = yeniArka, ob = objeler, nt = notu
+            await MainActor.run {
+                self.is_ = nil
+                if let (a, o) = ya { self.arkaPlanKoy(a, o) }
+                for (u, k) in ob { self.objeEkle(u, k) }
+                self.mesaj = nt; self.surdur()
+            }
         }
     }
+    private func surdur() { let s = siradaki; siradaki = []; if !s.isEmpty { ac(s) } }
 
-    func arkaPlanAc(_ u: URL) {
-        do {
-            let a = try ArkaPlan(u); arka = a; kaynaklar = [:]; geri.removeAllActions(); kayit = nil; mesaj = a.uyari; uyumNotu = []
-            var d = Durum(); d.arkaPlan = u.path; d.sahne.odak35 = a.odak35
-            let (g, w, h) = a.gri(), W = Double(a.genislik), H = Double(a.yukseklik)
-            if let o = ufukAdaylari(gri: g, genislik: w, yukseklik: h, tamGenislik: a.genislik, tamYukseklik: a.yukseklik, odak35mm: a.odak35).first {
-                d.sahne.sol = o.sol; d.sahne.sag = o.sag; d.sahne.kaynak = .oneri; ufukSaglam = o.guven > 0.8
-            } else { d.sahne.sol = Nokta(0, H * 0.45); d.sahne.sag = Nokta(W, H * 0.45) }
-            durum = d; secili = nil; arac = .sec; cozumle(); acildi(); degisti()
-        } catch { mesaj = error.localizedDescription }
+    private func arkaPlanKoy(_ a: ArkaPlan, _ o: UfukAdayi?) {
+        arka = a; kaynaklar = [:]; geri.removeAllActions(); kayit = nil; uyumNotu = []
+        var d = Durum(); d.arkaPlan = a.url.path; d.sahne.odak35 = a.odak35; let W = Double(a.genislik), H = Double(a.yukseklik)
+        if let o { d.sahne.sol = o.sol; d.sahne.sag = o.sag; d.sahne.kaynak = .oneri; ufukSaglam = o.guven > 0.8 }
+        else { d.sahne.sol = Nokta(0, H * 0.45); d.sahne.sag = Nokta(W, H * 0.45) }
+        durum = d; secili = nil; arac = .sec; cozumle(); temizSay(); acildi(); degisti()
     }
     var acildi: () -> Void = {}
 
-    func objeEkle(_ u: URL) {
+    private func objeEkle(_ u: URL, _ ob: ObjeKaynagi) {
         guard let a = arka, let k = kamera else { return }
-        do {
-            if kaynaklar[u.path] == nil { kaynaklar[u.path] = try objeAc(u, a) }
-            // Başlangıç: 1,80 m, kadraj yüksekliğinin yaklaşık üçte biri.
-            let W = Double(a.genislik), H = Double(a.yukseklik), x = W * (0.5 + 0.09 * Double(durum.objeler.count % 4)), u0 = k.ufukY(x)
-            var y = min(H * 0.93, u0 + H * 0.3), alt = u0 + H * 0.01, ust = H * 0.95
-            if ust > alt { for _ in 0..<40 { y = (alt + ust) / 2; if (try? yerlestir(k, ayak: Nokta(x, y), boyMetre: 1.8).boyPiksel) ?? .infinity > H * 0.36 { ust = y } else { alt = y } } }
-            var o = Obje(ad: u.deletingPathExtension().lastPathComponent, dosya: u.path, yer: Yerlesim(ayak: Nokta(x, y), boyMetre: 1.8))
-            // Aynı sahnede güneş tektir: yeni obje öncekinin gölge ışığını alır.
-            if let c = durum.objeler.last?.cizim { o.cizim.golgeYonu = c.golgeYonu; o.cizim.gunesYuksekligi = c.gunesYuksekligi; o.cizim.dusenKoyuluk = c.dusenKoyuluk; o.cizim.dusenYumusak = c.dusenYumusak; o.cizim.temasKoyuluk = c.temasKoyuluk }
-            let yeni = o
-            degistir("PNG ekle") { $0.objeler.append(yeni) }; secili = yeni.id; uyumNotu = []
-        } catch { mesaj = error.localizedDescription }
+        kaynaklar[u.path] = ob                                     // her eklemede dosyanın son hali
+        // Başlangıç: 1,80 m, kadraj yüksekliğinin yaklaşık üçte biri.
+        let W = Double(a.genislik), H = Double(a.yukseklik), x = W * (0.5 + 0.09 * Double(durum.objeler.count % 4)), u0 = k.ufukY(x)
+        var y = min(H * 0.93, u0 + H * 0.3), alt = u0 + H * 0.01, ust = H * 0.95
+        if ust > alt { for _ in 0..<40 { y = (alt + ust) / 2; if (try? yerlestir(k, ayak: Nokta(x, y), boyMetre: 1.8).boyPiksel) ?? .infinity > H * 0.36 { ust = y } else { alt = y } } }
+        var o = Obje(ad: u.deletingPathExtension().lastPathComponent, dosya: u.path, yer: Yerlesim(ayak: Nokta(x, y), boyMetre: 1.8))
+        // Aynı sahnede güneş tektir: yeni obje öncekinin gölge ışığını alır.
+        if let c = durum.objeler.last?.cizim { o.cizim.golgeYonu = c.golgeYonu; o.cizim.gunesYuksekligi = c.gunesYuksekligi; o.cizim.dusenKoyuluk = c.dusenKoyuluk; o.cizim.dusenYumusak = c.dusenYumusak; o.cizim.temasKoyuluk = c.temasKoyuluk }
+        let yeni = o
+        degistir("PNG ekle") { $0.objeler.append(yeni) }; secili = yeni.id; uyumNotu = []
     }
     func sil() { guard let s = secili else { return }; degistir("Sil") { $0.objeler.removeAll { $0.id == s } }; secili = durum.objeler.last?.id }
 
@@ -166,21 +197,22 @@ struct Durum: Codable, Equatable {
     }
     func ufuk(_ sol: Nokta, _ sag: Nokta) { degistir("Ufuk") { $0.sahne.sol = sol; $0.sahne.sag = sag; $0.sahne.kaynak = .elle } }
 
+    /// Önem sırasıyla; şeritte ilki, Ayrıntı'da hepsi görünür.
     var uyarilar: [String] {
-        var u: [String] = []; guard let k = kamera, let g = guven else { return u }; let s = durum.sahne
-        switch s.kaynak {
-        case .varsayim: u.append("Ufuk bulunamadı. Çizgiyi göz hizasına sürükle.")
-        case .oneri: u.append(ufukSaglam ? "Ufuk otomatik bulundu, iki yöntem de aynı yeri gösterdi. Çizgiye göz at." : "Ufuk zayıf bir tahmin. Çizgiyi göz hizasına getir.")
-        default: break
-        }
+        guard let k = kamera, let g = guven else { return [] }; let s = durum.sahne; var u: [String] = []
+        u += g.gerekceler.filter { $0.contains("çelişiyor") }
+        if s.kaynak == .varsayim { u.append("Ufuk bulunamadı. Çizgiyi göz hizasına sürükle.") }
+        if s.kaynak == .oneri, !ufukSaglam { u.append("Ufuk zayıf bir tahmin. Çizgiyi göz hizasına getir.") }
         if let o = seciliObje {
+            if let ob = kaynaklar[o.dosya] { let q = objeOlcegi(ob, k, o.yer); if q > 1.1 { u.append("PNG %\(Int(q * 100)) boyuta büyütülüyor, yumuşak görünür.") } }
+            let v = CizimAyari(); if o.cizim.dusenKoyuluk > 0, o.cizim.golgeYonu == v.golgeYonu, o.cizim.gunesYuksekligi == v.gunesYuksekligi { u.append("Gölgenin yönü varsayım. Ucundaki noktayı sahnedeki gölgelere göre sürükle.") }
             if s.olculer.isEmpty && s.kameraYuksekligi == nil { u.append("Kamera 1,60 m yüksekte varsayıldı. Bilinen bir ölçü gösterirsen boy kesinleşir.") }
             else { let p = boyHataPayi(k, g, ayak: o.yer.ayak, boyMetre: o.yer.boyMetre); if p > 2 { u.append("Boyun hata payı yaklaşık ±%\(Int(p.rounded())).") } }
-            let v = CizimAyari(); if o.cizim.dusenKoyuluk > 0, o.cizim.golgeYonu == v.golgeYonu, o.cizim.gunesYuksekligi == v.gunesYuksekligi { u.append("Gölgenin yönü varsayım. Ucundaki siyah noktayı sahnedeki gölgelerin yönüne sürükle.") }
-            if let ob = kaynaklar[o.dosya] { let q = objeOlcegi(ob, k, o.yer); if q > 1.1 { u.append("PNG %\(Int(q * 100)) büyütülüyor, yumuşak görünür.") } }
         }
+        if s.kaynak == .oneri, ufukSaglam { u.append("Ufuk otomatik bulundu, iki yöntem de aynı yeri gösterdi. Çizgiye göz at.") }
         return u
     }
+    var seritNotu: String? { let h = uyarilar + uyumNotu; return h.first.map { h.count > 1 ? "\($0)  (+\(h.count - 1), Ayrıntı'da)" : $0 } }
 
     func beyazGoster(_ p: Nokta) {
         guard let a = arka, let o = seciliObje, let ob = kaynaklar[o.dosya] else { return }
@@ -191,7 +223,7 @@ struct Durum: Codable, Equatable {
         uyumNotu = ["Işık, gösterdiğin yüzeyden alındı."]; arac = .sec
     }
 
-    func yeni() { arka = nil; kaynaklar = [:]; durum = Durum(); kamera = nil; guven = nil; secili = nil; kayit = nil; geri.removeAllActions(); uyumNotu = []; bekleyenOlcu = nil; acildi(); degisti() }
+    func yeni() { arka = nil; kaynaklar = [:]; durum = Durum(); kamera = nil; guven = nil; secili = nil; kayit = nil; geri.removeAllActions(); uyumNotu = []; bekleyenOlcu = nil; temizSay(); acildi(); degisti() }
 
     // MARK: Dışa aktarma
 
@@ -215,25 +247,39 @@ struct Durum: Codable, Equatable {
 
     // MARK: Proje dosyası
 
-    func projeAc(_ u: URL) {
-        do {
-            var d = try JSONDecoder().decode(Durum.self, from: Data(contentsOf: u)); let kl = u.deletingLastPathComponent()
-            // Dosya taşınmışsa projenin yanında ara.
-            func bul(_ p: String) -> String { FileManager.default.fileExists(atPath: p) ? p : kl.appendingPathComponent((p as NSString).lastPathComponent).path }
-            d.arkaPlan = bul(d.arkaPlan); let a = try ArkaPlan(URL(fileURLWithPath: d.arkaPlan)); var k: [String: ObjeKaynagi] = [:]
-            for i in d.objeler.indices { d.objeler[i].dosya = bul(d.objeler[i].dosya); if k[d.objeler[i].dosya] == nil { k[d.objeler[i].dosya] = try objeAc(URL(fileURLWithPath: d.objeler[i].dosya), a) } }
-            arka = a; kaynaklar = k; durum = d; geri.removeAllActions(); kayit = u; secili = d.objeler.last?.id; cozumle(); acildi(); degisti()
-        } catch { mesaj = "Proje açılamadı: \(error.localizedDescription)" }
+    private func projeAc(_ u: URL) {
+        is_ = "Açılıyor"; ilerleme = 0
+        Task.detached(priority: .userInitiated) {
+            let r = Result { () throws -> (ArkaPlan, [String: ObjeKaynagi], Durum) in
+                var d = try JSONDecoder().decode(Durum.self, from: Data(contentsOf: u)); let kl = u.deletingLastPathComponent()
+                // Dosya taşınmışsa projenin yanında ara.
+                func bul(_ p: String) -> String { FileManager.default.fileExists(atPath: p) ? p : kl.appendingPathComponent((p as NSString).lastPathComponent).path }
+                func oku(_ p: String) throws -> (URL, (CGImage, odak35: Double?)) { let x = URL(fileURLWithPath: p); return (x, try resimAc(x)) }
+                d.arkaPlan = bul(d.arkaPlan); let (au, ar) = try oku(d.arkaPlan), a = try ArkaPlan(au, ar.0, ar.odak35); var k: [String: ObjeKaynagi] = [:]
+                for i in d.objeler.indices { let p = bul(d.objeler[i].dosya); d.objeler[i].dosya = p; if k[p] == nil { let (ou, or) = try oku(p); k[p] = try objeAc(ou, or.0, a) } }
+                return (a, k, d)
+            }
+            await MainActor.run {
+                self.is_ = nil
+                switch r {
+                case .success(let (a, k, d)):
+                    self.arka = a; self.kaynaklar = k; self.durum = d; self.geri.removeAllActions(); self.kayit = u; self.uyumNotu = []; self.bekleyenOlcu = nil; self.secili = d.objeler.last?.id
+                    self.cozumle(); self.temizSay(); self.acildi(); self.degisti()
+                case .failure(let e): self.mesaj = "Proje açılamadı: \(e.localizedDescription)"
+                }
+                self.surdur()
+            }
+        }
     }
     func kaydet(_ u: URL) {
-        do { let e = JSONEncoder(); e.outputFormatting = [.prettyPrinted, .sortedKeys]; try e.encode(durum).write(to: u, options: .atomic); kayit = u } catch { mesaj = "Kaydedilemedi: \(error.localizedDescription)" }
+        do { let e = JSONEncoder(); e.outputFormatting = [.prettyPrinted, .sortedKeys]; try e.encode(durum).write(to: u, options: .atomic); kayit = u; temizSay() } catch { mesaj = "Kaydedilemedi: \(error.localizedDescription)" }
     }
 
     /// Çizim için o anki durumun değişmez kopyası; uzaktan yakına.
     func cizilecekler() -> [(Obje, ObjeKaynagi)] {
         guard let k = kamera else { return [] }
         return durum.objeler.compactMap { o in kaynaklar[o.dosya].map { (o, $0) } }.map { p -> ((Obje, ObjeKaynagi), Double) in
-            (p, (try? yerlestir(k, ayak: p.0.yer.ayak, boyMetre: p.0.yer.boyMetre).uzaklikMetre) ?? 0)
+            (p, (try? yerlestir(k, ayak: p.0.yer.ayak, boyMetre: p.0.yer.boyMetre, zemin: p.0.yer.zemin).uzaklikMetre) ?? 0)
         }.sorted { $0.1 > $1.1 }.map(\.0)
     }
 
@@ -261,13 +307,12 @@ struct Durum: Codable, Equatable {
 }
 
 /// Görselin gerçekten şeffaf yeri var mı; alfa kanalının varlığı yetmez.
-func saydamMi(_ u: URL) -> Bool {
-    if PSDOkuyucu.imzaVarMi(u) || u.pathExtension.lowercased() == "standin" { return false }
-    let o = [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceThumbnailMaxPixelSize: 96] as CFDictionary
-    guard let s = CGImageSourceCreateWithURL(u as CFURL, nil), let r = CGImageSourceCreateThumbnailAtIndex(s, 0, o), let c = baglam(r.width, r.height, bit: 8, uzay: CGColorSpace(name: CGColorSpace.sRGB)!, alfa: true) else { return false }
-    c.draw(r, in: CGRect(x: 0, y: 0, width: r.width, height: r.height)); guard let d = c.data else { return false }
-    var n = 0; for y in 0..<r.height { for x in 0..<r.width where d.load(fromByteOffset: y * c.bytesPerRow + x * 4 + 3, as: UInt8.self) < 128 { n += 1 } }
-    return n * 100 > r.width * r.height
+func saydamMi(_ r: CGImage) -> Bool {
+    if [.none, .noneSkipFirst, .noneSkipLast].contains(r.alphaInfo) { return false }
+    let n = 192; guard let c = baglam(n, n, bit: 8, uzay: CGColorSpace(name: CGColorSpace.sRGB)!, alfa: true) else { return false }
+    c.setBlendMode(.copy); c.interpolationQuality = .low; c.draw(r, in: CGRect(x: 0, y: 0, width: n, height: n)); guard let d = c.data else { return false }
+    var bos = 0; for y in 0..<n { for x in 0..<n where d.load(fromByteOffset: y * c.bytesPerRow + x * 4 + 3, as: UInt8.self) < 128 { bos += 1 } }
+    return bos * 500 > n * n
 }
 
 /// Önizleme düzeyi ve tam boy örneklerle motorun ölçümü.
