@@ -1,0 +1,38 @@
+name: Standin (Mac uygulaması)
+on:
+  push:
+    branches: ["claude/**"]
+    paths: ["Uygulama/**", "StandinMotor/**", ".github/workflows/mac.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: mac-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  derle:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: En yeni Xcode
+        run: |
+          X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1); [ -n "$X" ] && sudo xcode-select -s "$X"; xcodebuild -version; swift --version
+      - name: Derle
+        run: mkdir -p dagitim && Uygulama/yap.sh > dagitim/derleme.txt 2>&1 || { grep -E "error|warning: var" dagitim/derleme.txt | sort -u | head -60; exit 1; }
+      - name: Motor testleri
+        run: cd StandinMotor && swift test 2>&1 | tail -30 | tee ../dagitim/motor.txt; exit ${PIPESTATUS[0]}
+      - name: Uygulama testi
+        run: Uygulama/test.sh
+      - name: Sonucu dala kaydet
+        if: always()
+        run: |
+          B=Uygulama/build; rm -f dagitim/*.png
+          cp $B/Standin.zip dagitim/ 2>/dev/null || true
+          cp $B/cikti/{gunluk.txt,sonuc.json} dagitim/ 2>/dev/null || true
+          for f in $B/cikti/[0-9]*.png $B/cikti/ekran-*.png; do [ -f "$f" ] && sips -Z 2200 "$f" --out dagitim/ >/dev/null; done
+          grep -E "error" dagitim/derleme.txt | sort -u > dagitim/hatalar.txt || true; rm -f dagitim/derleme.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f dagitim; git commit -m "Derlenmiş uygulama (${GITHUB_SHA::7}) [skip ci]" || exit 0
+          for i in 1 2 3 4 5; do git pull --rebase origin ${GITHUB_REF_NAME} && git push origin HEAD:${GITHUB_REF_NAME} && break; sleep $((i * 4)); done

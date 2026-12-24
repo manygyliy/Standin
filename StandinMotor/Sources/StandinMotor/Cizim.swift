@@ -225,3 +225,6 @@ public func birlestir(_ zemin: inout [UInt16], alan: Alan, katmanlar: [Katman], 
         }
     }
 }
+
+/// PNG'nin kaç kat büyütüldüğü; 1'in üstü çözünürlüğün yetmediğini gösterir.
+public func objeOlcegi(_ o: ObjeKaynagi, _ k: Kamera, _ y: Yerlesim) -> Double { (try? Donusum(o, k, y))?.olcek ?? 0 }

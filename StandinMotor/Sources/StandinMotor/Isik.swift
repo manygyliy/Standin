@@ -278,3 +278,12 @@ public func sahneyiOlc(sahne: Piksel16, karolar: [(alan: Alan, piksel: Piksel16)
 }
 
 func sayi(_ v: Double) -> String { String(format: "%.1f", v).replacingOccurrences(of: ".", with: ",") }
+
+/// Kullanıcının "burası beyaz ya da gri" diye gösterdiği sahne rengi (kodlanmış) ışığın kendisi sayılır.
+public func gosterilenBeyaz(_ r: UInt16, _ g: UInt16, _ b: UInt16, obje o: ObjeKaynagi, uzay: RenkUzayi) -> (kirmizi: Double, mavi: Double) {
+    func l(_ v: UInt16) -> Double { max(1e-4, Double(uzay.dogrusal(v))) }
+    let T = ters3(uzay.xyz), X = beyazXYZ(isikTahmin(kucult(o.seviyeler[0], 512), uzay: uzay, gokAyikla: false)?.mired ?? gun, 0)
+    let c = T.map { max(1e-4, $0[0] * X[0] + $0[1] * X[1] + $0[2] * X[2]) }
+    func s(_ v: Double) -> Double { max(-2, min(2, v)) }
+    return (s(log2(l(r) / l(g) / (c[0] / c[1]))), s(log2(l(b) / l(g) / (c[2] / c[1]))))
+}
