@@ -26,7 +26,7 @@ struct Durum: Codable, Equatable {
 }
 
 @MainActor final class Belge: ObservableObject {
-    enum Arac: Equatable { case sec, olcu, cizgi, beyaz }
+    enum Arac: Equatable { case sec, olcu, cizgi, beyaz, isik }
     @Published private(set) var durum = Durum()
     @Published var secili: UUID? { didSet { if oldValue != secili { degisti() } } }
     @Published var arac = Arac.sec { didSet { taslak = nil; degisti() } }
@@ -163,7 +163,7 @@ struct Durum: Codable, Equatable {
         if ust > alt { for _ in 0..<40 { y = (alt + ust) / 2; if (try? yerlestir(k, ayak: Nokta(x, y), boyMetre: 1.8).boyPiksel) ?? .infinity > H * 0.36 { ust = y } else { alt = y } } }
         var o = Obje(ad: u.deletingPathExtension().lastPathComponent, dosya: u.path, yer: Yerlesim(ayak: Nokta(x, y), boyMetre: 1.8))
         // Aynı sahnede güneş tektir: yeni obje öncekinin gölge ışığını alır.
-        if let c = durum.objeler.last?.cizim { o.cizim.golgeYonu = c.golgeYonu; o.cizim.gunesYuksekligi = c.gunesYuksekligi; o.cizim.dusenKoyuluk = c.dusenKoyuluk; o.cizim.dusenYumusak = c.dusenYumusak; o.cizim.temasKoyuluk = c.temasKoyuluk }
+        if let c = durum.objeler.last?.cizim { o.cizim.golgeYonu = c.golgeYonu; o.cizim.gunesYuksekligi = c.gunesYuksekligi; o.cizim.dusenKoyuluk = c.dusenKoyuluk; o.cizim.dusenYumusak = c.dusenYumusak; o.cizim.temasKoyuluk = c.temasKoyuluk; o.cizim.yon = c.yon }
         let yeni = o
         degistir("PNG ekle") { $0.objeler.append(yeni) }; secili = yeni.id; uyumNotu = []
     }
@@ -205,15 +205,28 @@ struct Durum: Codable, Equatable {
         if s.kaynak == .oneri, !ufukSaglam { u.append("Ufuk zayıf bir tahmin. Çizgiyi göz hizasına getir.") }
         if let o = seciliObje {
             if let ob = kaynaklar[o.dosya] { let q = objeOlcegi(ob, k, o.yer); if q > 1.1 { u.append("PNG %\(Int(q * 100)) boyuta büyütülüyor, yumuşak görünür.") } }
-            let v = CizimAyari(); if o.cizim.dusenKoyuluk > 0, o.cizim.golgeYonu == v.golgeYonu, o.cizim.gunesYuksekligi == v.gunesYuksekligi { u.append("Gölgenin yönü varsayım. Ucundaki noktayı sahnedeki gölgelere göre sürükle.") }
+            let v = CizimAyari(); if o.cizim.dusenKoyuluk > 0, o.cizim.golgeYonu == v.golgeYonu, o.cizim.gunesYuksekligi == v.gunesYuksekligi { u.append("Gölgenin yönü varsayım. Ayrıntı > Işık > Işığı göster ile kaynağa tıkla ya da ucundaki noktayı sürükle.") }
             if s.olculer.isEmpty && s.kameraYuksekligi == nil { u.append("Kamera 1,60 m yüksekte varsayıldı. Bilinen bir ölçü gösterirsen boy kesinleşir.") }
             else { let p = boyHataPayi(k, g, ayak: o.yer.ayak, boyMetre: o.yer.boyMetre); if p > 2 { u.append("Boyun hata payı yaklaşık ±%\(Int(p.rounded())).") } }
         }
         if s.kaynak == .oneri, ufukSaglam { u.append("Ufuk otomatik bulundu, iki yöntem de aynı yeri gösterdi. Çizgiye göz at.") }
         return u
     }
-    var seritNotu: String? { let h = uyarilar + uyumNotu; return h.first.map { h.count > 1 ? "\($0)  (+\(h.count - 1), Ayrıntı'da)" : $0 } }
+    var seritNotu: String? { let h = uyumNotu.prefix(1) + uyarilar + uyumNotu.dropFirst(); return h.first.map { h.count > 1 ? "\($0)  (+\(h.count - 1), Ayrıntı'da)" : $0 } }
 
+    /// Işığın yönü elle: gölge de birlikte döner. Yönlü ışık henüz yoksa açılır.
+    func isikYonuVer(_ golgeYonu: Double) {
+        guard let a = arka else { return }
+        let c = seciliObje?.cizim.yon == nil ? isikRengi(a.kucuk, uzay: a.uzay) : nil
+        objeyi("Işığın yönü") { $0.cizim.golgeYonu = golgeYonu; if let c { var y = YonIsigi(); y.renk = c; $0.cizim.yon = y } }
+    }
+    /// Fotoğrafta gösterilen güneş ya da pencere: gölgenin yönü ve objeye vuran ışık buradan gelir.
+    func isikGoster(_ p: Nokta) {
+        guard let a = arka, let k = kamera, seciliObje != nil else { return }
+        let r = isikYonu(k, p), c = isikRengi(a.kucuk, uzay: a.uzay)
+        objeyi("Işığı göster") { $0.cizim.golgeYonu = r.golgeYonu; $0.cizim.gunesYuksekligi = r.yukseklik; if ($0.cizim.yon?.guc ?? 0) == 0 { var y = YonIsigi(); y.renk = c; $0.cizim.yon = y } }
+        uyumNotu = ["Işık ve gölge, gösterdiğin kaynağa göre kuruldu."]; arac = .sec
+    }
     func beyazGoster(_ p: Nokta) {
         guard let a = arka, let o = seciliObje, let ob = kaynaklar[o.dosya] else { return }
         let n = 5, q = Alan(sol: Int(p.x) - n / 2, ust: Int(p.y) - n / 2, genislik: n, yukseklik: n).kesisim(Alan(sol: 0, ust: 0, genislik: a.genislik, yukseklik: a.yukseklik)); if q.bos { return }
@@ -289,15 +302,22 @@ struct Durum: Codable, Equatable {
         guard let a = arka, let k = kamera, let o = seciliObje, let ob = kaynaklar[o.dosya], is_ == nil else { return }
         is_ = "Işık ölçülüyor"; ilerleme = 0
         Task.detached(priority: .userInitiated) {
-            let s = Result { try sahneOlc(a, k, o, ob) }
+            let s = Result { try sahneOlc(a, k, o, ob) }, v = CizimAyari(), kucuk = a.kucuk
+            // Yön elle verildiyse ona dokunulmaz; verilmediyse karedeki ışık kaynağı önerilir.
+            let elle = o.cizim.golgeYonu != v.golgeYonu || o.cizim.gunesYuksekligi != v.gunesYuksekligi
+            let kaynak = elle ? nil : isikKaynagiBul(kucuk, kamera: k, uzay: a.uzay).map { isikYonu(k, $0.yer) }, renk = isikRengi(kucuk, uzay: a.uzay)
             await MainActor.run {
                 self.is_ = nil
                 switch s {
                 case .success(let s):
-                    self.uyumNotu = s.gerekceler
+                    let yan = kaynak.map { sin($0.golgeYonu) > 0 ? "soldan" : "sağdan" }
+                    self.uyumNotu = [yan.map { "Işık \($0) geliyor sayıldı. Değilse Ayrıntı > Işık > Işığı göster'e bas, kaynağa tıkla." } ?? (elle ? "Işık, gölgenin yönüne göre vuruyor." : "Işığın geldiği yer bulunamadı. Ayrıntı > Işık > Işığı göster'e bas, kaynağa tıkla.")] + s.gerekceler
                     self.degistir("Sahneye uydur") { d in
                         guard let i = d.objeler.firstIndex(where: { $0.id == o.id }) else { return }
-                        var x = d.objeler[i]; s.uygula(&x.renk, &x.cizim); d.objeler[i] = x
+                        var x = d.objeler[i]; s.uygula(&x.renk, &x.cizim)
+                        if let q = kaynak { x.cizim.golgeYonu = q.golgeYonu; x.cizim.gunesYuksekligi = q.yukseklik }
+                        if kaynak != nil || elle, x.cizim.yon == nil { var y = YonIsigi(); y.renk = renk; x.cizim.yon = y }
+                        d.objeler[i] = x
                     }
                 case .failure(let e): self.mesaj = e.localizedDescription
                 }
@@ -317,8 +337,7 @@ func saydamMi(_ r: CGImage) -> Bool {
 
 /// Önizleme düzeyi ve tam boy örneklerle motorun ölçümü.
 func sahneOlc(_ a: ArkaPlan, _ k: Kamera, _ o: Obje, _ ob: ObjeKaynagi) throws -> SahneOlcumu {
-    let L = a.duzeyler.count - 1, d = a.duzeyler[L]
-    let s = Piksel16(genislik: d.w, yukseklik: d.h, rgba: a.bolge(L, Alan(sol: 0, ust: 0, genislik: d.w, yukseklik: d.h)))
+    let s = a.kucuk
     // Doku tam boydan ölçülür: kareye yayılmış 5x5 örnek ve objenin çevresi.
     var karo: [(alan: Alan, piksel: Piksel16)] = []; let n = 192
     func ekle(_ x: Int, _ y: Int) {

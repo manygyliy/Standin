@@ -135,6 +135,8 @@ final class ArkaPlan: @unchecked Sendable {
         let s = y * genislik * 4 + kanal
         if let t = tam16 { for x in 0..<genislik { h[x] = t[s + x * 4] } } else if let t = tam8 { for x in 0..<genislik { h[x] = UInt16(t[s + x * 4]) * 257 } }
     }
+    /// En küçük düzey; ışık ölçümleri için.
+    var kucuk: Piksel16 { let L = duzeyler.count - 1, d = duzeyler[L]; return Piksel16(genislik: d.w, yukseklik: d.h, rgba: bolge(L, Alan(sol: 0, ust: 0, genislik: d.w, yukseklik: d.h))) }
     /// Motorun analizleri için parlaklık (0...1), en küçük düzeyden.
     func gri() -> ([Float], Int, Int) {
         let d = duzeyler.last!; return ((0..<d.w * d.h).map { i in (0.2126 * Float(d.veri[i * 4]) + 0.7152 * Float(d.veri[i * 4 + 1]) + 0.0722 * Float(d.veri[i * 4 + 2])) / 255 }, d.w, d.h)

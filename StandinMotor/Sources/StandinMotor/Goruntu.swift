@@ -96,6 +96,8 @@ public final class ObjeKaynagi: @unchecked Sendable {
     /// Tabanın ağırlık merkezi: ayak noktasının x'i.
     let ayakX: Double
     let seviyeler: [Dogrusal]
+    private let kilit = NSLock(); private var kab: Kabartma?
+    var kabartma: Kabartma { kilit.lock(); defer { kilit.unlock() }; if let k = kab { return k }; let k = Kabartma(self); kab = k; return k }
 
     public init(_ g: Piksel16, uzay: RenkUzayi) throws {
         guard g.genislik > 0, g.yukseklik > 0 else { throw MotorHatasi.gecersizGirdi("PNG boş.") }

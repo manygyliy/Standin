@@ -10,7 +10,7 @@ p = PSDImage.open(f[0]); foto = np.array(Image.open(k + '/salon.png').convert('R
 for l in p.descendants(): print('   ', l.kind, l.name, l.blend_mode, l.bbox, 'kırpılı' if l.clipping else '')
 kontrol('arka plan dosyayla birebir', (np.array(p[0].topil().convert('RGB')).astype(int) == foto).all(), p[0].name)
 adlar = [l.name for l in p.descendants()]
-kontrol('katmanlar yerinde', all(a in adlar for a in ['Düşen gölge', 'Temas gölgesi', 'Obje', 'Işık']), str(adlar))
+kontrol('katmanlar yerinde', all(a in adlar for a in ['Düşen gölge', 'Temas gölgesi', 'Obje', 'Işık', 'Gölgeli yan', 'Yönlü ışık']), str(adlar))
 s = json.load(open(k + '/sonuc.json'))
 m = np.array(p.topil().convert('RGB')).astype(int)
 if 'onizleme' in s:

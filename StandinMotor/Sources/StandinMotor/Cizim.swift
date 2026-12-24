@@ -27,10 +27,11 @@ public struct CizimAyari: Sendable, Equatable, Codable {
     public var grenBoyut = 0.6          // sigma, tam boyda piksel
     public var grenEgrisi: [Double] = [0.012, 0.014, 0.014, 0.012, 0.008]   // siyahtan beyaza kodlanmış standart sapma
     public var grenRenk = 0.4           // kanallar arası bağımsızlık 0...1
+    public var yon: YonIsigi?           // nil: yönlü ışık yok
     public init() {}
 }
 
-public enum KatmanTuru: String, Sendable { case dusenGolge, temasGolgesi, obje, gren }
+public enum KatmanTuru: String, Sendable { case dusenGolge, temasGolgesi, obje, yonGolge, yonIsik, gren }
 
 /// Belge konumunda duran, kodlanmış düz alfalı katman.
 public struct Katman: Sendable {
@@ -151,6 +152,8 @@ public func ciz(obje o: ObjeKaynagi, kamera k: Kamera, yerlesim y: Yerlesim, aya
         q[i * 4 + 2] = UInt16(uz.kodla(v.z * b) * 65535 + 0.5); q[i * 4 + 3] = UInt16(min(1, v.w) * 65535 + 0.5)
     } }
     out.append(Katman(tur: .obje, alan: alan, rgba: px))
+    if let g = a.yon { out += yonIsigi(px, alan, o, k, y, a, g, d, renk) }
+    if iptal() { throw MotorHatasi.iptal }
     if a.grenMiktar > 0 { out.append(gren(px, alan, a, renk, olcek)) }
     return out
 }
@@ -201,8 +204,9 @@ func gren(_ px: [UInt16], _ alan: Alan, _ a: CizimAyari, _ renk: RenkTablosu, _ 
 /// Katmanları arka planın üstüne, Photoshop'un karıştırdığı gibi (kodlanmış değerlerde) bindirir.
 /// `zemin`: `alan` kadar RGBA; alfası değişmez.
 public func birlestir(_ zemin: inout [UInt16], alan: Alan, katmanlar: [Katman], renk: RenkTablosu) {
-    let gren = katmanlar.first { $0.tur == .gren }
-    for k in katmanlar where k.tur != .gren {
+    func bul(_ t: KatmanTuru) -> Katman? { katmanlar.first { $0.tur == t } }
+    let gren = bul(.gren), golge = bul(.yonGolge), isik = bul(.yonIsik)
+    for k in katmanlar where [.dusenGolge, .temasGolgesi, .obje].contains(k.tur) {
         let o = alan.kesisim(k.alan); if o.bos { continue }
         zemin.paralelYaz(satir: o.yukseklik) { r, z in
             for y in r {
@@ -214,6 +218,8 @@ public func birlestir(_ zemin: inout [UInt16], alan: Alan, katmanlar: [Katman], 
                         let b = SIMD3(Float(z[i]), Float(z[i + 1]), Float(z[i + 2])) / 65535
                         if k.tur == .obje {
                             c = renk.uygula(c)
+                            if let g = golge { c *= SIMD3(Float(g.rgba[j]), Float(g.rgba[j + 1]), Float(g.rgba[j + 2])) / 65535 }
+                            if let g = isik { c += SIMD3(Float(g.rgba[j]), Float(g.rgba[j + 1]), Float(g.rgba[j + 2])) / 65535; c.clamp(lowerBound: .zero, upperBound: .one) }
                             if let g = gren { c += (SIMD3(Float(g.rgba[j]), Float(g.rgba[j + 1]), Float(g.rgba[j + 2])) / 65535 - 0.5) * 2; c.clamp(lowerBound: .zero, upperBound: .one) }
                         } else { c *= b }
                         let v = (b + (c - b) * a) * 65535 + 0.5

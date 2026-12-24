@@ -136,7 +136,7 @@ func isikTahmin(_ r: Dogrusal, uzay: RenkUzayi, gokAyikla: Bool, ufuk: ((Double)
                 tonKesin: oy.allSatisfy { $0.1 * d > 0 } && oy.reduce(0) { $0 + abs($1.1 - d) } / Double(oy.count) < 0.003)
 }
 
-private func kucult(_ r: Dogrusal, _ n: Int) -> Dogrusal { var a = r; while max(a.w, a.h) > n { a = yariya(a) }; return a }
+func kucult(_ r: Dogrusal, _ n: Int) -> Dogrusal { var a = r; while max(a.w, a.h) > n { a = yariya(a) }; return a }
 
 func dogrusala(_ p: Piksel16, _ u: RenkUzayi) -> Dogrusal {
     var o = [SIMD4<Float>](repeating: .zero, count: p.genislik * p.yukseklik)

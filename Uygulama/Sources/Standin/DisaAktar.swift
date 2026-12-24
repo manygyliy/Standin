@@ -36,6 +36,8 @@ private func katmanlar(_ l: [Katman], _ t: RenkTablosu) -> [PSDKatman] {
             let e = t.noktalar.map { $0.map { EgriNoktasi(giris: Double($0.giris), cikis: Double($0.cikis)) } }
             out.append(PSDKatman(ad: "Işık", icerik: .egriler(birlesik: nil, r: e[0], g: e[1], b: e[2]), kirp: true))
             if t.matris[0][0] != 1 { out.append(PSDKatman(ad: "Doygunluk", icerik: .kanalKaristirici(t.matris.map { $0.map { (Double($0) * 100).rounded() } + [0] }), kirp: true)) }
+        case .yonGolge: out.append(PSDKatman(ad: "Gölgeli yan", icerik: piksel(k), mod: .carpma, kirp: true))
+        case .yonIsik: out.append(PSDKatman(ad: "Yönlü ışık", icerik: piksel(k), mod: .dogrusalEkle, kirp: true))
         case .gren: out.append(PSDKatman(ad: "Gren", icerik: piksel(k), mod: .dogrusalIsik, kirp: true))
         }
     }
@@ -43,7 +45,7 @@ private func katmanlar(_ l: [Katman], _ t: RenkTablosu) -> [PSDKatman] {
 }
 
 func psdUzantisi(_ a: ArkaPlan, _ liste: [(Obje, ObjeKaynagi)]) -> String {
-    // Güvenli tahmin: arka plan, birleşik görüntü ve obje başına en çok 4 tam katman.
-    let bayt = Double(a.genislik * a.yukseklik) * Double(a.bit / 8) * (6 + 6 * Double(liste.count))
+    // Güvenli tahmin: arka plan, birleşik görüntü ve obje başına en çok 6 tam katman.
+    let bayt = Double(a.genislik * a.yukseklik) * Double(a.bit / 8) * (6 + 8 * Double(liste.count))
     return a.genislik > 30000 || a.yukseklik > 30000 || bayt > 1.9e9 ? "psb" : "psd"
 }

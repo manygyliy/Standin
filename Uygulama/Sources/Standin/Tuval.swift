@@ -4,9 +4,15 @@ import StandinMotor
 let pembe = NSColor(srgbRed: 1, green: 0.31, blue: 0.63, alpha: 1)
 func tr(_ v: Double, _ n: Int = 2) -> String { String(format: "%.\(n)f", v).replacingOccurrences(of: ".", with: ",") }
 
+/// Işığın geldiği yan, gölgenin yönünden.
+func isikYeri(_ golgeYonu: Double) -> String {
+    let a = -sin(golgeYonu), i = -cos(golgeYonu), yan = a < -0.35 ? "sol" : a > 0.35 ? "sağ" : "", on = i > 0.35 ? "arka" : i < -0.35 ? "ön" : ""
+    return "Işık " + ([on, yan].filter { !$0.isEmpty }.joined(separator: " ")) + (yan == "sol" ? "dan" : yan == "sağ" ? "dan" : on == "ön" ? "den" : "dan")
+}
+
 /// Fotoğraf ve üstündeki tutamaçlar.
 @MainActor final class Tuval: NSView {
-    enum Tut: Equatable { case yok, obje, boy, golge, ufuk, ufukSol, ufukSag, kaydir, iki }
+    enum Tut: Equatable { case yok, obje, boy, golge, gunes, ufuk, ufukSol, ufukSag, kaydir, iki }
     let belge: Belge, onizleme = Onizleme()
     private(set) var z = 1.0, kay = CGPoint.zero            // görünüm noktası = belge * z + kay
     private var sigdir = true, tut = Tut.yok, fark = CGPoint.zero, golgeOran = 1.0, bosluk = false
@@ -112,7 +118,7 @@ func tr(_ v: Double, _ n: Int = 2) -> String { String(format: "%.\(n)f", v).repl
         c.setFillColor(renk.cgColor); let q = parlak ? r + 1 : r; c.fillEllipse(in: CGRect(x: p.x - q, y: p.y - q, width: 2 * q, height: 2 * q))
     }
 
-    struct Yer { var ayak, tepe, cetvelAlt, cetvelUst: CGPoint; var golge: CGPoint?; var oran = 1.0; var halka: [CGPoint] }
+    struct Yer { var ayak, tepe, cetvelAlt, cetvelUst: CGPoint; var golge: CGPoint?, gunes: CGPoint?; var oran = 1.0; var halka: [CGPoint] }
     /// Seçili objenin tutamaç yerleri, görünüm noktalarında.
     func yerler() -> Yer? {
         guard let k = belge.kamera, let o = belge.seciliObje, let ob = belge.kaynaklar[o.dosya], let r = try? yerlestir(k, ayak: o.yer.ayak, boyMetre: o.yer.boyMetre, zemin: o.yer.zemin), let ks = try? objeKoseleri(ob, k, o.yer) else { return nil }
@@ -122,6 +128,9 @@ func tr(_ v: Double, _ n: Int = 2) -> String { String(format: "%.\(n)f", v).repl
         if let g = try? k.zeminKonumu(o.yer.ayak, zemin: o.yer.zemin) {
             let R = max(0.12, 0.24 * o.yer.boyMetre)
             for i in 0..<48 { let q = Double(i) / 48 * 2 * .pi; if let p = k.piksel(sag: g.sag + R * cos(q), ileri: g.ileri + R * sin(q), yukseklik: o.yer.zemin) { y.halka.append(v(p)) } }
+            // Güneş: ayağın çevresinde, ışığın geldiği yanda. Yukarısı objenin arkası, aşağısı önü.
+            var r = 0.75 * o.yer.boyMetre; let ig = bounds.insetBy(dx: 24, dy: 24)
+            while r > 0.05 { if let p = k.piksel(sag: g.sag - sin(o.cizim.golgeYonu) * r, ileri: g.ileri - cos(o.cizim.golgeYonu) * r, yukseklik: o.yer.zemin) { let q = v(p); if ig.contains(q), q.y < bounds.height - altPay { y.gunes = q; break } }; r *= 0.88 }
             if o.cizim.dusenKoyuluk > 0 {
                 let L = o.yer.boyMetre / tan(max(0.06, min(1.5, o.cizim.gunesYuksekligi))), ic = bounds.insetBy(dx: 24, dy: 24); var t = 1.0
                 while t > 0.04 { if let p = k.piksel(sag: g.sag + sin(o.cizim.golgeYonu) * L * t, ileri: g.ileri + cos(o.cizim.golgeYonu) * L * t, yukseklik: o.yer.zemin) { let q = v(p); if ic.contains(q), q.y < bounds.height - altPay { y.golge = q; break } }; t *= 0.88 }
@@ -138,7 +147,7 @@ func tr(_ v: Double, _ n: Int = 2) -> String { String(format: "%.\(n)f", v).repl
     }
 
     private func tutamaclar(_ c: CGContext, _ a: ArkaPlan) {
-        let tasiyor = tut == .obje || tut == .boy || tut == .golge
+        let tasiyor = tut == .obje || tut == .boy || tut == .golge || tut == .gunes
         if let (l, r) = ufukUclari, !tasiyor || tut == .obje {
             let sari = NSColor(srgbRed: 1, green: 0.84, blue: 0.29, alpha: tut == .obje ? 0.5 : 1)
             hat(c, [l, r], sari, uzerinde == .ufuk || tut == .ufuk ? 2.5 : 1.5, kesik: belge.durum.sahne.kaynak == .varsayim || belge.durum.sahne.kaynak == .oneri)
@@ -152,13 +161,20 @@ func tr(_ v: Double, _ n: Int = 2) -> String { String(format: "%.\(n)f", v).repl
         if let (p, q) = belge.taslak ?? belge.bekleyenOlcu { hat(c, [v(p), v(q)], pembe, 2); topuz(c, v(p), pembe, 5); topuz(c, v(q), pembe, 5) }
         guard let y = yerler(), let o = belge.seciliObje, belge.arac == .sec else { return }
         hat(c, y.halka, pembe, tut == .obje ? 2.5 : 1.5, kapali: true)
-        if tut != .golge {
+        if tut != .golge, tut != .gunes {
             hat(c, [y.cetvelAlt, y.cetvelUst], .white, 1.5)
             for p in [y.cetvelAlt] { hat(c, [CGPoint(x: p.x - 6, y: p.y), CGPoint(x: p.x + 6, y: p.y)], .white, 1.5) }
             topuz(c, y.cetvelUst, .white, 7, parlak: uzerinde == .boy || tut == .boy)
             yaz("\(tr(o.yer.boyMetre)) m", CGPoint(x: y.cetvelUst.x + 14, y: y.cetvelUst.y), boy: 16)
         }
         if tut == .obje { yaz("\(tr(belge.uzaklik, 1)) m uzakta", CGPoint(x: y.cetvelAlt.x + 12, y: y.cetvelAlt.y)) }
+        if let g = y.gunes, tut != .obje, tut != .boy {
+            hat(c, [g, y.ayak], NSColor(srgbRed: 1, green: 0.84, blue: 0.29, alpha: 0.7), 1, kesik: true); topuz(c, g, NSColor(srgbRed: 1, green: 0.84, blue: 0.29, alpha: 1), 10, parlak: uzerinde == .gunes || tut == .gunes)
+            // Güneş işareti: ortada disk, çevresinde sekiz ışın.
+            c.saveGState(); c.setFillColor(NSColor.black.cgColor); c.setStrokeColor(NSColor.black.cgColor); c.setLineWidth(1.5); c.setLineCap(.round); c.fillEllipse(in: CGRect(x: g.x - 3, y: g.y - 3, width: 6, height: 6))
+            for i in 0..<8 { let q = Double(i) * .pi / 4; c.move(to: CGPoint(x: g.x + 5 * cos(q), y: g.y + 5 * sin(q))); c.addLine(to: CGPoint(x: g.x + 7 * cos(q), y: g.y + 7 * sin(q))) }; c.strokePath(); c.restoreGState()
+            if tut == .gunes { yaz(isikYeri(o.cizim.golgeYonu), CGPoint(x: g.x + 18, y: g.y)) } else if uzerinde == .gunes { yaz("Işık", CGPoint(x: g.x + 18, y: g.y)) }
+        }
         if let g = y.golge, tut != .obje, tut != .boy {
             hat(c, [y.ayak, g], NSColor.white.withAlphaComponent(0.55), 1, kesik: true); topuz(c, g, NSColor(white: 0.18, alpha: 1), 7, parlak: uzerinde == .golge); topuz(c, g, .white, 3)
             if tut == .golge { yaz("Güneş \(Int((o.cizim.gunesYuksekligi * 180 / .pi).rounded()))°", CGPoint(x: g.x + 14, y: g.y)) }
@@ -169,7 +185,7 @@ func tr(_ v: Double, _ n: Int = 2) -> String { String(format: "%.\(n)f", v).repl
 
     private func bul(_ p: CGPoint) -> Tut {
         func yakin(_ q: CGPoint?, _ r: CGFloat = 14) -> Bool { q.map { hypot($0.x - p.x, $0.y - p.y) < r } ?? false }
-        if let y = yerler() { if yakin(y.cetvelUst) { return .boy }; if yakin(y.golge) { return .golge } }
+        if let y = yerler() { if yakin(y.cetvelUst) { return .boy }; if yakin(y.gunes) { return .gunes }; if yakin(y.golge) { return .golge } }
         if objeBul(p) != nil { return .obje }
         if let y = yerler(), y.halka.count > 3 { let xs = y.halka.map(\.x), ys = y.halka.map(\.y); if p.x > xs.min()!, p.x < xs.max()!, p.y > ys.min()! - 4, p.y < ys.max()! + 4 { return .obje } }
         if let (l, r) = ufukUclari { if yakin(CGPoint(x: l.x + 22, y: l.y)) { return .ufukSol }; if yakin(CGPoint(x: r.x - 22, y: r.y)) { return .ufukSag }
@@ -188,6 +204,7 @@ func tr(_ v: Double, _ n: Int = 2) -> String { String(format: "%.\(n)f", v).repl
         if bosluk { tut = .kaydir; return }
         switch belge.arac {
         case .beyaz: belge.beyazGoster(b(p)); return
+        case .isik: belge.isikGoster(b(p)); return
         case .olcu, .cizgi: tut = .iki; belge.bekleyenOlcu = nil; belge.taslak = (b(p), b(p)); needsDisplay = true; return
         case .sec: break
         }
@@ -196,6 +213,7 @@ func tr(_ v: Double, _ n: Int = 2) -> String { String(format: "%.\(n)f", v).repl
         switch tut {
         case .obje: if let o = belge.seciliObje { let a = v(o.yer.ayak); fark = CGPoint(x: a.x - p.x, y: a.y - p.y) }
         case .boy: if let y = yerler() { fark = CGPoint(x: 0, y: y.cetvelUst.y - p.y) }
+        case .gunes: if let g = yerler()?.gunes { fark = CGPoint(x: g.x - p.x, y: g.y - p.y) }
         case .golge: golgeOran = yerler()?.oran ?? 1
         case .yok: belge.secili = nil; tut = .kaydir
         default: break
@@ -207,6 +225,10 @@ func tr(_ v: Double, _ n: Int = 2) -> String { String(format: "%.\(n)f", v).repl
         switch tut {
         case .obje: belge.tasi(b(CGPoint(x: p.x + fark.x, y: p.y + fark.y)))
         case .boy: belge.boyuTepeden(b(CGPoint(x: p.x, y: p.y + fark.y)).y)
+        case .gunes:
+            guard let k = belge.kamera, let o = belge.seciliObje, let g = try? k.zeminKonumu(o.yer.ayak, zemin: o.yer.zemin), let h = try? k.zeminKonumu(b(CGPoint(x: p.x + fark.x, y: p.y + fark.y)), zemin: o.yer.zemin) else { return }
+            let dx = h.sag - g.sag, dy = h.ileri - g.ileri; guard hypot(dx, dy) > 0.02 else { return }
+            belge.isikYonuVer(atan2(-dx, -dy))
         case .golge:
             guard let k = belge.kamera, let o = belge.seciliObje, let g = try? k.zeminKonumu(o.yer.ayak, zemin: o.yer.zemin), let h = try? k.zeminKonumu(b(p), zemin: o.yer.zemin) else { return }
             let dx = h.sag - g.sag, dy = h.ileri - g.ileri, L = hypot(dx, dy) / golgeOran; guard L > 0.02 else { return }
@@ -223,7 +245,7 @@ func tr(_ v: Double, _ n: Int = 2) -> String { String(format: "%.\(n)f", v).repl
     override func mouseUp(with e: NSEvent) {
         let t = tut; tut = .yok
         switch t {
-        case .obje: belge.birak("Taşı"); case .boy: belge.birak("Boy"); case .golge: belge.birak("Güneş")
+        case .obje: belge.birak("Taşı"); case .boy: belge.birak("Boy"); case .golge: belge.birak("Güneş"); case .gunes: belge.birak("Işığın yönü")
         case .ufuk, .ufukSol, .ufukSag: belge.birak("Ufuk")
         case .iki:
             guard let q = belge.taslak else { return }; belge.taslak = nil
@@ -248,7 +270,7 @@ func tr(_ v: Double, _ n: Int = 2) -> String { String(format: "%.\(n)f", v).repl
         guard belge.arka != nil else { return }
         if belge.arac != .sec { NSCursor.crosshair.set(); return }
         let u = bul(yer(e)); if u != uzerinde { uzerinde = u; needsDisplay = true }
-        switch u { case .boy, .ufuk, .ufukSol, .ufukSag: NSCursor.resizeUpDown.set(); case .obje, .golge: NSCursor.openHand.set(); default: NSCursor.arrow.set() }
+        switch u { case .boy, .ufuk, .ufukSol, .ufukSag: NSCursor.resizeUpDown.set(); case .obje, .golge, .gunes: NSCursor.openHand.set(); default: NSCursor.arrow.set() }
     }
     override func scrollWheel(with e: NSEvent) {
         guard belge.arka != nil else { return }

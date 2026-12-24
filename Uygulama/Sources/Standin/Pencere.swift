@@ -94,6 +94,7 @@ private struct AracCubugu: View {
                 case .olcu: Text("Yere basan ve boyunu bildiğin bir şeyi dibinden tepesine çiz: kapı 2,10, trafik levhası, insan.")
                 case .cizgi: Text("Yerde birbirine paralel iki kenar çiz: yol kenarı, parke derzi, kaldırım. \(belge.durum.sahne.cizgiler.count == 1 ? "Bir tane daha." : "")")
                 case .beyaz: Text("Sahnede aslında beyaz ya da gri olan, objenin ışığını alan bir yere tıkla.")
+                case .isik: Text("Işığın geldiği yere tıkla: güneş, pencere ya da lamba. Karede yoksa vazgeç, gölgenin ucundaki noktayı sürükle.")
                 case .sec: EmptyView()
                 }
             }
@@ -218,12 +219,22 @@ private struct Ayrinti: View {
     }
     @ViewBuilder private func isik(_ o: Obje) -> some View {
         HStack { Button("Sahneye uydur") { belge.uydur() }.buttonStyle(Sade(secili: true)); Button("Beyaz göster") { belge.arac = .beyaz }.buttonStyle(Sade()) }.padding(.bottom, 6)
+        Text("Işığın yönü").font(.system(size: 13, weight: .semibold))
+        Button("Işığı göster") { belge.arac = .isik }.buttonStyle(Sade())
+        Satir(belge: belge, ad: "Nereden", birim: "°", deger: atan2(-sin(o.cizim.golgeYonu), -cos(o.cizim.golgeYonu)) / der, aralik: -180...180) { v in belge.isikYonuVer(atan2(-sin(v * der), -cos(v * der))) }
+        s("Yükseklik", "°", \.cizim.gunesYuksekligi, 4...85, 1 / der, 0, 1)
+        Text("Nereden: 0 arkadan, eksi soldan, artı sağdan, 180 önden. Sahnede güneşi ayağın çevresinde sürükleyerek de verebilirsin.").font(.system(size: 12)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        s("Vuran ışık", "%", \.cizim.isikGucu, 0...200, 100, 0, 1, 100); s("Gölgeli yan", "%", \.cizim.isikGolgesi, 0...100, 100, 0, 1, 50); s("Yayılma", "%", \.cizim.isikSarmasi, 0...100, 100, 0, 1, 35)
+        HStack { Text("Işık rengi").font(.system(size: 13)); Spacer()
+            ColorPicker("", selection: Binding(get: { let r = (o.cizim.yon ?? YonIsigi()).renk.map { Double(RenkUzayi.sRGB.kodla(Float($0))) }; return Color(red: r[0], green: r[1], blue: r[2]) }, set: { c in if let n = NSColor(c).usingColorSpace(.sRGB) { belge.topla("Işık rengi") { var y = $0.cizim.yon ?? YonIsigi(); y.renk = [n.redComponent, n.greenComponent, n.blueComponent].map { Double(RenkUzayi.sRGB.dogrusal(Float($0))) }; $0.cizim.yon = y } } }), supportsOpacity: false).labelsHidden() }
+        Divider().padding(.vertical, 6)
+        Text("Genel renk").font(.system(size: 13, weight: .semibold))
         s("Güç", "%", \.renk.guc, 0...100, 100, 0, 1, 100)
         s("Sıcaklık", "", \.renk.sicaklik, -100...100, 100, 0, 1, 0); s("Yeşil, magenta", "", \.renk.ton, -100...100, 100, 0, 1, 0)
         s("Pozlama", "", \.renk.pozlama, -2...2, 1, 2, 0.05, 0); s("Kontrast", "", \.renk.kontrast, -100...100, 100, 0, 1, 0)
         s("Siyahı kaldır", "", \.renk.siyah, 0...100, 1000, 0, 1, 0); s("Beyazı indir", "", \.renk.beyaz, 0...50, 100, 0, 1, 0)
         s("Doygunluk", "%", \.renk.doygunluk, 0...160, 100, 0, 1, 100)
-        Button("Işığı sıfırla") { belge.objeyi("Işığı sıfırla") { $0.renk = RenkAyari() } }.buttonStyle(Sade()).padding(.top, 6)
+        Button("Işığı sıfırla") { belge.objeyi("Işığı sıfırla") { $0.renk = RenkAyari(); $0.cizim.yon = nil } }.buttonStyle(Sade()).padding(.top, 6)
     }
     @ViewBuilder private func golge(_ o: Obje) -> some View {
         s("Düşen gölge", "%", \.cizim.dusenKoyuluk, 0...100, 100, 0, 1, 45); s("Yönü", "°", \.cizim.golgeYonu, -180...180, 1 / der, 0, 1); s("Güneş", "°", \.cizim.gunesYuksekligi, 4...85, 1 / der, 0, 1)

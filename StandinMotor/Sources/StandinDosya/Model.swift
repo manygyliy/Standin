@@ -2,7 +2,7 @@ import Foundation
 
 /// Photoshop karışım modu anahtarları (4 bayt).
 public enum KarisimModu: String, Sendable {
-    case normal = "norm", carpma = "mul ", dogrusalIsik = "lLit", ekran = "scrn", yumusakIsik = "sLit", gec = "pass"
+    case normal = "norm", carpma = "mul ", dogrusalIsik = "lLit", dogrusalEkle = "lddg", ekran = "scrn", yumusakIsik = "sLit", gec = "pass"
 }
 
 /// Eğri noktası; değerler 0...255.

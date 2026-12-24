@@ -54,8 +54,11 @@ import StandinMotor
         } else { kontrol("boy alanı", false) }
         // Güneş tutamacı
         if let y = T.yerler(), let g = y.golge { let e = S.cizim.golgeYonu; await surukle(g, CGPoint(x: y.ayak.x + 260, y: y.ayak.y + 40)); let c = S.cizim; kontrol("gölge tutamacı güneşi çevirir", c.golgeYonu != e, "yön \(c.golgeYonu) yükseklik \(c.gunesYuksekligi)") } else { kontrol("gölge tutamacı", false) }
-        b.uydur(); await dinlen(); kontrol("sahneye uydur ısıtır", S.renk.kirmizi > 0.2 && S.renk.mavi < -0.3, "\(S.renk) \(b.uyumNotu)")
+        do { let v = CizimAyari(); b.objeyi("sıfırla") { $0.cizim.golgeYonu = v.golgeYonu; $0.cizim.gunesYuksekligi = v.gunesYuksekligi } }
+        b.uydur(); await dinlen(); kontrol("ışığın soldan geldiği bulunur", S.cizim.yon != nil && abs(S.cizim.golgeYonu - 2.6) < 0.35, "yön \(S.cizim.golgeYonu) yükseklik \(S.cizim.gunesYuksekligi)"); kontrol("sahneye uydur ısıtır", S.renk.kirmizi > 0.2 && S.renk.mavi < -0.3, "\(S.renk) \(b.uyumNotu)")
         resim("3-uyduruldu")
+        b.arac = .isik; fare(.leftMouseDown, T.v(Nokta(295, 452))); fare(.leftMouseUp, T.v(Nokta(295, 452))); await dinlen(); kontrol("güneşe tıklayınca yön ondan gelir", b.arac == .sec && S.cizim.golgeYonu > 2.4 && S.cizim.gunesYuksekligi < 0.12, "yön \(S.cizim.golgeYonu) yükseklik \(S.cizim.gunesYuksekligi)"); resim("3b-gunes"); b.geri.undo(); await dinlen()
+        if let g = T.yerler()?.gunes, let y = T.yerler() { let e = S.cizim.gunesYuksekligi; await surukle(g, CGPoint(x: y.ayak.x + 150, y: y.ayak.y - 30), resimAdi: "3c-elle"); kontrol("güneş tutamacı ışığı sağa alır", sin(S.cizim.golgeYonu) < -0.5 && S.cizim.gunesYuksekligi == e, "yön \(S.cizim.golgeYonu)"); b.geri.undo(); await dinlen() } else { kontrol("güneş tutamacı", false) }
         t.ekran.prova = true; await bekle(1.5); resim("4-prova"); t.ekran.prova = false
         for i in 0..<5 { t.ekran.ayrinti = true; t.ekran.bolum = i; await bekle(0.5); resim("5-ayrinti-\(i)") }; t.ekran.ayrinti = false; await dinlen()
         T.yuzde100(); await dinlen(); resim("6-yuzde100"); T.ekranaSigdir(); await dinlen()
