@@ -10,13 +10,15 @@ Teslim incelendi, kod derlendi ve kendi sınavımdan geçirildi. Geometri kabul.
 
 `karsilastirma.png` dosyasına bak. Solda senin motorun: siyah ceket ve pantolon 2 durak açılmış, kareler patlamış, adam sahneden kopmuş. `isigiOlc` pozlamayı üst sınırına (+2,0) dayamış ve buna rağmen uyarı vermemiş.
 
+`karsilastirma-2.png`: gün batımı salonu. Solda senin motorun: gömlek bembeyaz, ışık salonunki değil; gölge de iki ayrı çizgiye bölünmüş (bkz. madde 4). Pencere ve gökyüzü ışığın kendisidir, objeye düşen renk değil; ufkun altındaki parlak yüzeylere bakınca sonuç düzeliyor.
+
 Gerçek fotoğraflarda CIEDE2000, küçük olan iyi:
 
 | Grup | Dokunmadan | Senin motorun | Bugünkü karşılaştırma motoru | Hedef |
 |---|---|---|---|---|
-| Zaten uyumlu (128 çift) | 0,0 | medyan 7,7, %90 18,9 | 1,4 / 4,5 | medyan ≤ 1,0, %90 ≤ 4 |
-| Işığı farklı (128 çift) | 7,9 / 17,3 | 7,9 / 19,9 | 5,8 / 12,4 | medyan ≤ 5,0, %90 ≤ 11 |
-| Karenin %80'i çimen (48) | 0,0 | 7,1 / 16,4 | 2,7 / 6,8 | medyan ≤ 2,0, %90 ≤ 5 |
+| Zaten uyumlu (128 çift) | 0,0 | medyan 7,7, %90 18,9 | 1,6 / 4,6 | medyan ≤ 1,0, %90 ≤ 4 |
+| Işığı farklı (128 çift) | 7,9 / 17,3 | 7,9 / 19,9 | 5,7 / 12,4 | medyan ≤ 5,0, %90 ≤ 11 |
+| Karenin %80'i çimen (48) | 0,0 | 7,1 / 16,4 | 2,9 / 6,8 | medyan ≤ 2,0, %90 ≤ 5 |
 
 Yani bugün hiç dokunmamak, uyarlamaktan iyi. Nedenleri:
 

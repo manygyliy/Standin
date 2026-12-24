@@ -17,7 +17,8 @@ public struct SahneOlcumu: Sendable {
     }
 }
 
-struct Isik { var mired, yesil, yayilim, kalan: Double }
+struct Isik { var mired, yesil, yayilim, kalan: Double; /// Dört ölçüm yeşil-magenta yönünde birleşiyor mu.
+    var tonKesin = false }
 
 private let gun = 1e6 / 6504
 
@@ -67,7 +68,7 @@ private func medyan(_ v: [Double]) -> Double { guard !v.isEmpty else { return 0 
 private func dilim(_ v: [Double], _ q: Double) -> Double { v.isEmpty ? 0 : v.sorted()[min(v.count - 1, Int(Double(v.count - 1) * q + 0.5))] }
 
 /// `r`: doğrusal, çarpılmış alfalı. `gokAyikla` sahne içindir: üst kenara bağlı düz ve parlak bölge sayılmaz.
-func isikTahmin(_ r: Dogrusal, uzay: RenkUzayi, gokAyikla: Bool) -> Isik? {
+func isikTahmin(_ r: Dogrusal, uzay: RenkUzayi, gokAyikla: Bool, ufuk: ((Double) -> Double)? = nil) -> Isik? {
     let w = r.w, h = r.h, y = uzay.y, izgara = Izgara(uzay)
     guard w > 8, h > 8 else { return nil }
     func duz(_ v: SIMD4<Float>) -> SIMD3<Float> { SIMD3(v.x, v.y, v.z) / max(v.w, 1e-6) }
@@ -105,7 +106,9 @@ func isikTahmin(_ r: Dogrusal, uzay: RenkUzayi, gokAyikla: Bool) -> Isik? {
         if t.min() > 0 { oy.append(izgara.enYakin(SIMD2(log(t.x / t.y) / 6, log(t.z / t.y) / 6))) }
     }
     // 2. En parlak yüzeyler.
-    let L = ix.map { Double((duz(r.p[$0]) * y).sum()) }, esik = dilim(L, 0.97), par = zip(ix, L).filter { $0.1 >= esik }.map { K[$0.0] }
+    // Sahnede ufkun altına bakılır: pencere ve gökyüzü ışığın kendisidir, objeye düşen renk değil.
+    var ax = ix; if let ufuk { let a = ix.filter { Double($0 / w) > ufuk(Double($0 % w)) }; if a.count > 200 { ax = a } }
+    let L = ax.map { Double((duz(r.p[$0]) * y).sum()) }, esik = dilim(L, 0.97), par = zip(ax, L).filter { $0.1 >= esik }.map { K[$0.0] }
     oy.append(izgara.enYakin(SIMD2(medyan(par.map(\.x)), medyan(par.map(\.y)))))
     // 3. Gri noktalar: üç kanalın birlikte açılıp koyulduğu yerler.
     do {
@@ -129,7 +132,8 @@ func isikTahmin(_ r: Dogrusal, uzay: RenkUzayi, gokAyikla: Bool) -> Isik? {
         oy.append((a / t, b / t))
     }
     let m = medyan(oy.map(\.0)), d = medyan(oy.map(\.1))
-    return Isik(mired: m, yesil: d, yayilim: oy.reduce(0) { $0 + abs($1.0 - m) } / Double(oy.count), kalan: kalan)
+    return Isik(mired: m, yesil: d, yayilim: oy.reduce(0) { $0 + abs($1.0 - m) } / Double(oy.count), kalan: kalan,
+                tonKesin: oy.allSatisfy { $0.1 * d > 0 } && oy.reduce(0) { $0 + abs($1.1 - d) } / Double(oy.count) < 0.003)
 }
 
 private func kucult(_ r: Dogrusal, _ n: Int) -> Dogrusal { var a = r; while max(a.w, a.h) > n { a = yariya(a) }; return a }
@@ -143,10 +147,13 @@ func dogrusala(_ p: Piksel16, _ u: RenkUzayi) -> Dogrusal {
 /// Işık farkının kanal çarpanları (log2, yeşile göre) ve güven.
 func isikFarki(_ s: Isik, _ o: Isik, _ u: RenkUzayi) -> (r: Double, b: Double, k: Double, delta: Double) {
     let ss = hypot(13, s.yayilim), so = hypot(25, 1.4 * o.yayilim)
-    let k = 4050 / (4050 + ss * ss + so * so) * min(1, min(s.kalan, o.kalan) / 0.3), d = s.mired - o.mired
+    let d = s.mired - o.mired, v = ss * ss + so * so
+    // Küçük fark ölçüm hatası olabilir, küçültülür; fark hatasından çok büyükse gerçektir, tam uygulanır.
+    let k = (4050 + d * d) / (4050 + d * d + v) * min(1, min(s.kalan, o.kalan) / 0.3)
     let e = k * (d < 0 ? -1 : 1) * max(0, abs(d) - 8), T = ters3(u.xyz)
-    func c(_ m: Double) -> [Double] { let X = beyazXYZ(m, 0); return T.map { max(1e-4, $0[0] * X[0] + $0[1] * X[1] + $0[2] * X[2]) } }
-    let a = c(gun), b = c(max(60, gun + e))
+    let ton = s.tonKesin && abs(e) > 1 ? s.yesil * 0.5 * k : 0
+    func c(_ m: Double, _ y: Double = 0) -> [Double] { let X = beyazXYZ(m, y); return T.map { max(1e-4, $0[0] * X[0] + $0[1] * X[1] + $0[2] * X[2]) } }
+    let a = c(gun), b = c(max(60, gun + e), ton)
     return (log2(b[0] / b[1] / (a[0] / a[1])), log2(b[2] / b[1] / (a[2] / a[1])), k, e)
 }
 
@@ -209,7 +216,8 @@ public func sahneyiOlc(sahne: Piksel16, karolar: [(alan: Alan, piksel: Piksel16)
     var c = SahneOlcumu()
     let s = kucult(dogrusala(sahne, uzay), 512), ob = kucult(o.seviyeler[0], 512), Y = uzay.y
     let d = try Donusum(o, k, yr), boy = Double(o.kutu.yukseklik) * d.olcek
-    if let S = isikTahmin(s, uzay: uzay, gokAyikla: true), let O = isikTahmin(ob, uzay: uzay, gokAyikla: false) {
+    let oran = Double(s.w) / Double(k.genislik)
+    if let S = isikTahmin(s, uzay: uzay, gokAyikla: true, ufuk: { k.ufukY($0 / oran) * oran }), let O = isikTahmin(ob, uzay: uzay, gokAyikla: false) {
         let f = isikFarki(S, O, uzay); c.kirmizi = f.r; c.mavi = f.b; c.guven = f.k
         if f.k < 0.35 { c.gerekceler.append("Işık rengi zor okunuyor, az uygulandı. Gözünle kontrol et.") }
         else if abs(f.delta) < 1 { c.gerekceler.append("Işık rengi zaten uyumlu.") }
