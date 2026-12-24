@@ -2,3 +2,4 @@
 *.zip
 sinav/a.json
 .DS_Store
+Package.resolved
