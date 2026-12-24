@@ -21,7 +21,7 @@ import UniformTypeIdentifiers
         pencere.title = "Standin"; pencere.appearance = NSAppearance(named: .darkAqua); pencere.isReleasedWhenClosed = false; pencere.delegate = self
         pencere.contentView = NSHostingView(rootView: Pencere(belge: belge, tuval: tuval, ekran: ekran)); pencere.contentMinSize = NSSize(width: 980, height: 600)
         pencere.center(); pencere.makeKeyAndOrderFront(nil); pencere.makeFirstResponder(tuval); NSApp.activate(ignoringOtherApps: true); hazir = true
-        if let i = CommandLine.arguments.firstIndex(of: "--senaryo"), i + 1 < CommandLine.arguments.count { Task { await Senaryo(self, URL(fileURLWithPath: CommandLine.arguments[i + 1])).calistir() }; return }
+        if let i = CommandLine.arguments.firstIndex(of: "--senaryo"), i + 1 < CommandLine.arguments.count { setvbuf(stdout, nil, _IOLBF, 0); Task { await Senaryo(self, URL(fileURLWithPath: CommandLine.arguments[i + 1])).calistir() }; return }
         if !bekleyen.isEmpty { belge.ac(bekleyen); bekleyen = [] }
     }
     func application(_ a: NSApplication, open u: [URL]) { if hazir { belge.ac(u) } else { bekleyen += u } }

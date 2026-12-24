@@ -9,7 +9,7 @@ for a in arm64 x86_64; do
   cp "$(swift build -c release --triple $a-apple-macosx13.0 --show-bin-path)/Standin" build/Standin-$a
 done
 lipo -create build/Standin-arm64 build/Standin-x86_64 -output $APP/Contents/MacOS/Standin
-strip -x $APP/Contents/MacOS/Standin
+[ -n "${SEMBOL:-}" ] || strip -x $APP/Contents/MacOS/Standin
 cp Info.plist $APP/Contents/; printf 'APPL????' > $APP/Contents/PkgInfo
 IS=build/AppIcon.iconset; mkdir -p $IS
 for s in 16 32 128 256 512; do

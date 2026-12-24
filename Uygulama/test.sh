@@ -9,6 +9,16 @@ build/Standin.app/Contents/MacOS/Standin --senaryo "$C" > $C/gunluk.txt 2>&1 & P
 for i in $(seq 1 300); do kill -0 $P 2>/dev/null || break; sleep 1; done
 kill -9 $P 2>/dev/null && echo "KALDI zaman aşımı" >> $C/gunluk.txt
 wait $P; H=$?
+if [ $H -gt 1 ]; then
+  echo "KALDI uygulama çöktü (çıkış $H)" >> $C/gunluk.txt
+  for i in $(seq 1 20); do R=$(ls -t ~/Library/Logs/DiagnosticReports/Standin*.ips 2>/dev/null | head -1); [ -n "$R" ] && break; sleep 1; done
+  [ -n "${R:-}" ] && python3 - "$R" >> $C/gunluk.txt <<'P'
+import json, sys
+j = json.loads(open(sys.argv[1]).read().split('\n', 1)[1]); print(j.get('exception'), j.get('termination'), j.get('asi'))
+t = j['threads'][j['faultingThread']]
+for f in t['frames'][:25]: print('  ', j['usedImages'][f['imageIndex']].get('name'), f.get('symbol'), f.get('symbolLocation'), f.get('sourceFile'), f.get('sourceLine'))
+P
+fi
 cat $C/gunluk.txt
 build/venv/bin/python test/psd_denetle.py "$C" | tee -a $C/gunluk.txt; [ ${PIPESTATUS[0]} = 0 ] || H=1
 exit $H

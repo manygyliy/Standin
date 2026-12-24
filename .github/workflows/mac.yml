@@ -10,6 +10,17 @@ concurrency:
   group: mac-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  motor:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: En yeni Xcode
+        run: |
+          X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1); [ -n "$X" ] && sudo xcode-select -s "$X"; swift --version
+      - name: Motor testleri
+        run: |
+          cd StandinMotor; swift test 2>&1 | tail -30; exit ${PIPESTATUS[0]}
   derle:
     runs-on: macos-15
     timeout-minutes: 30
@@ -20,10 +31,7 @@ jobs:
           X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1); [ -n "$X" ] && sudo xcode-select -s "$X"; xcodebuild -version; swift --version
       - name: Derle
         run: |
-          mkdir -p dagitim; Uygulama/yap.sh > dagitim/derleme.txt 2>&1 || { tail -40 dagitim/derleme.txt; exit 1; }
-      - name: Motor testleri
-        run: |
-          cd StandinMotor; swift test 2>&1 | tail -30 | tee ../dagitim/motor.txt; exit ${PIPESTATUS[0]}
+          mkdir -p dagitim; SEMBOL=1 Uygulama/yap.sh > dagitim/derleme.txt 2>&1 || { tail -40 dagitim/derleme.txt; exit 1; }
       - name: Uygulama testi
         run: Uygulama/test.sh
       - name: Sonucu dala kaydet
