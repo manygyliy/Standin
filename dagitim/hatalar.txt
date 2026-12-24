@@ -1,4 +1,0 @@
-    |                                                                    `- error: binary operator '+' cannot be applied to operands of type 'Array<String>.SubSequence' (aka 'ArraySlice<String>') and 'DropFirstSequence<[String]>'
-    |                                                           `- error: cannot convert value of type '[String]' to expected argument type 'Array<String>.SubSequence' (aka 'ArraySlice<String>')
-/Users/runner/work/Standin/Standin/Uygulama/Sources/Standin/Belge.swift:215:59: error: cannot convert value of type '[String]' to expected argument type 'Array<String>.SubSequence' (aka 'ArraySlice<String>')
-/Users/runner/work/Standin/Standin/Uygulama/Sources/Standin/Belge.swift:215:68: error: binary operator '+' cannot be applied to operands of type 'Array<String>.SubSequence' (aka 'ArraySlice<String>') and 'DropFirstSequence<[String]>'
