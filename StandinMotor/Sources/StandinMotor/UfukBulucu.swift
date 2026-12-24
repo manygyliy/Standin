@@ -11,8 +11,26 @@ public struct UfukAdayi: Sendable {
 }
 
 /// `gri`: küçültülmüş görselin (uzun kenar ≤ 1024) 0...1 parlaklığı, satır sıralı.
+/// İki bağımsız yöntem aynı yeri gösterirse ortası alınır ve güven yükselir; ayrı düşerlerse öneri zayıf sayılır.
 public func ufukAdaylari(gri: [Float], genislik: Int, yukseklik: Int, tamGenislik: Int, tamYukseklik: Int,
                          odak35mm: Double?) -> [UfukAdayi] {
+    guard genislik >= 64, yukseklik >= 64, gri.count == genislik * yukseklik, tamGenislik > 0, tamYukseklik > 0 else { return [] }
+    var a = cizgidenUfuk(gri: gri, genislik: genislik, yukseklik: yukseklik, tamGenislik: tamGenislik, tamYukseklik: tamYukseklik, odak35mm: odak35mm)
+    guard let i = try? ikinciUfuk(GriResim(genislik: genislik, yukseklik: yukseklik, p: gri.map { powf(max(0, $0), 2.2) })) else { return a.map { var x = $0; x.guven = min(x.guven, 0.5); return x } }
+    let H = Double(tamYukseklik), W = Double(tamGenislik), q = H / Double(yukseklik), e = i.egim * q * Double(genislik) / W
+    func aday(_ y: Double, _ e: Double, _ g: Double, _ n: String) -> UfukAdayi? {
+        let l = Nokta(0, y - e * W / 2), r = Nokta(W, y + e * W / 2)
+        let h: [SahneIpucu] = [.ufuk(l, r)] + (odak35mm.map { [.odak35mm($0)] } ?? [])
+        return (try? kamerayiCoz(genislik: tamGenislik, yukseklik: tamYukseklik, ipuclari: h)).map { UfukAdayi(kamera: $0.0, guven: g, gerekce: n, sol: l, sag: r) }
+    }
+    guard let b = a.first else { return aday(i.y * q, e, 0.35, "Ufku yalnız bir yöntem buldu.").map { [$0] } ?? [] }
+    let y = (b.sol.y + b.sag.y) / 2
+    if abs(y - i.y * q) < 0.03 * H, let o = aday((y + i.y * q) / 2, (b.sag.y - b.sol.y) / W, 0.85, "İki yöntem ufku aynı yerde buldu.") { a[0] = o }
+    else { a[0].guven = min(a[0].guven, 0.4) }
+    return a
+}
+
+func cizgidenUfuk(gri: [Float], genislik: Int, yukseklik: Int, tamGenislik: Int, tamYukseklik: Int, odak35mm: Double?) -> [UfukAdayi] {
     let W = genislik, H = yukseklik
     guard W >= 64, H >= 64, gri.count == W * H, tamGenislik > 0, tamYukseklik > 0 else { return [] }
     let uzun = Double(max(W, H)), cx = Double(W) / 2, cy = Double(H) / 2

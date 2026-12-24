@@ -24,14 +24,15 @@ struct Pencere: View {
                         if belge.arac != .sec || belge.bekleyenOlcu != nil { AracCubugu(belge: belge) }
                         Spacer(minLength: 0)
                         if ekran.prova, belge.seciliObje != nil { ProvaTablosu(belge: belge, ekran: ekran) }
+                        Spacer(minLength: 0)
                         Serit(belge: belge, ekran: ekran, tuval: tuval)
                     }.padding(16)
                 }
                 if let m = belge.mesaj { Mesaj(metin: m) { belge.mesaj = nil } }
-            }.frame(minWidth: 760, minHeight: 480)
+            }.frame(maxWidth: .infinity, maxHeight: .infinity).clipped()
             if ekran.ayrinti, belge.arka != nil { Ayrinti(belge: belge, ekran: ekran) }
         }
-        .background(zeminRenk).foregroundStyle(.white).preferredColorScheme(.dark)
+        .background(zeminRenk).foregroundStyle(.white).tint(pembeRenk).preferredColorScheme(.dark)
     }
 }
 
@@ -107,34 +108,37 @@ private struct Serit: View {
     @ObservedObject var belge: Belge; @ObservedObject var ekran: Ekran; let tuval: Tuval
     var body: some View {
         VStack(spacing: 8) {
-            if let u = belge.uyarilar.first ?? belge.uyumNotu.first { Text(u).font(.system(size: 13)).padding(.horizontal, 12).padding(.vertical, 6).background(zeminRenk.opacity(0.92), in: RoundedRectangle(cornerRadius: 7)) }
-            HStack(spacing: 14) {
-                if belge.is_ != nil { islem }
-                else if let o = belge.seciliObje { secili(o) }
-                else {
-                    Text(belge.durum.objeler.isEmpty ? "Şeffaf PNG'yi fotoğrafın üstüne bırak" : "Düzenlemek için bir objeye tıkla").font(.system(size: 14))
-                    Button("PNG ekle", action: ekran.objeAc).buttonStyle(Sade())
-                }
-                Button(ekran.ayrinti ? "Ayrıntıyı kapat" : "Ayrıntı") { ekran.ayrinti.toggle() }.buttonStyle(Sade(secili: ekran.ayrinti))
-                Button("Photoshop'a gönder", action: ekran.gonder).buttonStyle(Dolu()).disabled(belge.durum.objeler.isEmpty || belge.is_ != nil).fixedSize()
-            }.padding(10).background(zeminRenk.opacity(0.97), in: RoundedRectangle(cornerRadius: 13))
+            if let u = belge.uyarilar.first ?? belge.uyumNotu.first { Text(u).font(.system(size: 13)).lineLimit(2).padding(.horizontal, 12).padding(.vertical, 6).background(zeminRenk.opacity(0.92), in: RoundedRectangle(cornerRadius: 7)) }
+            ViewThatFits(in: .horizontal) { icerik(dar: false); icerik(dar: true) }
         }
+    }
+    private func icerik(dar: Bool) -> some View {
+        HStack(spacing: dar ? 8 : 14) {
+            if belge.is_ != nil { islem }
+            else if let o = belge.seciliObje { secili(o, dar) }
+            else {
+                Text(belge.durum.objeler.isEmpty ? "Şeffaf PNG'yi fotoğrafın üstüne bırak" : "Düzenlemek için bir objeye tıkla").font(.system(size: 14)).fixedSize()
+                Button("PNG ekle", action: ekran.objeAc).buttonStyle(Sade())
+            }
+            Button("Ayrıntı") { ekran.ayrinti.toggle() }.buttonStyle(Sade(secili: ekran.ayrinti))
+            Button(dar ? "Gönder" : "Photoshop'a gönder", action: ekran.gonder).buttonStyle(Dolu()).disabled(belge.durum.objeler.isEmpty || belge.is_ != nil).fixedSize().help("Katmanlı PSD'yi fotoğrafın yanına yazar ve Photoshop'ta açar")
+        }.padding(10).background(zeminRenk.opacity(0.97), in: RoundedRectangle(cornerRadius: 13))
     }
     @ViewBuilder private var islem: some View {
         Text(belge.is_ ?? "").font(.system(size: 14)); ProgressView(value: belge.ilerleme > 0 ? belge.ilerleme : nil).frame(width: 160)
         if belge.ilerleme > 0 { Button("Durdur") { belge.iptalBayragi?.kalkti = true }.buttonStyle(Sade()) }
     }
-    @ViewBuilder private func secili(_ o: Obje) -> some View {
+    @ViewBuilder private func secili(_ o: Obje, _ dar: Bool) -> some View {
         olcu("Boy", o.yer.boyMetre, 2, 0.01, "m", belge.boyVer); olcu("Uzaklık", belge.uzaklik, 1, 0.1, "m", belge.uzaklikVer)
         Button("Sahneye uydur") { belge.uydur() }.buttonStyle(Sade(secili: true)).help("Işığı, greni ve netliği ölçüp objeye uygular")
         Button("Prova") { ekran.prova.toggle() }.buttonStyle(Sade(secili: ekran.prova)).help("Dokuz renk seçeneğini yan yana gösterir")
-        Text("Öncesi").font(.system(size: 13, weight: .medium)).padding(.horizontal, 12).frame(minHeight: 32).background(Color.white.opacity(belge.oncesi ? 0.24 : 0.1), in: RoundedRectangle(cornerRadius: 7))
+        Text("Öncesi").font(.system(size: 13, weight: .medium)).fixedSize().padding(.horizontal, 12).frame(minHeight: 32).background(Color.white.opacity(belge.oncesi ? 0.24 : 0.1), in: RoundedRectangle(cornerRadius: 7))
             .gesture(DragGesture(minimumDistance: 0).onChanged { _ in belge.oncesi = true }.onEnded { _ in belge.oncesi = false }).help("Basılı tut: objesiz fotoğraf").accessibilityAddTraits(.isButton)
     }
     private func olcu(_ ad: String, _ d: Double, _ b: Int, _ a: Double, _ birim: String, _ ver: @escaping (Double) -> Void) -> some View {
         VStack(alignment: .leading, spacing: 1) {
             Text(ad).font(.system(size: 12)).foregroundStyle(.secondary)
-            HStack(alignment: .firstTextBaseline, spacing: 3) { SayiAlani(deger: d, basamak: b, adim: a, boy: 20, ad: ad, ver: ver).frame(width: 62, height: 24); Text(birim).font(.system(size: 14)).foregroundStyle(.secondary) }
+            HStack(alignment: .firstTextBaseline, spacing: 3) { SayiAlani(deger: d, basamak: b, adim: a, boy: 20, ad: ad, ver: ver).frame(width: 62, height: 24); Text(birim).font(.system(size: 14)).foregroundStyle(.secondary).fixedSize() }
         }
     }
 }

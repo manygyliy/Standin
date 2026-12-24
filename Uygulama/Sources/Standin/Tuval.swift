@@ -11,7 +11,7 @@ func tr(_ v: Double, _ n: Int = 2) -> String { String(format: "%.\(n)f", v).repl
     private(set) var z = 1.0, kay = CGPoint.zero            // görünüm noktası = belge * z + kay
     private var sigdir = true, tut = Tut.yok, fark = CGPoint.zero, golgeOran = 1.0, bosluk = false
     private var zemin: (CGImage, String)?, izleme: NSTrackingArea?, uzerinde = Tut.yok
-    var altPay: CGFloat = 128, ustPay: CGFloat = 0
+    let altPay: CGFloat = 118                               // alt şerit fotoğrafı ve ayakları örtmesin
     override var isFlipped: Bool { true }
     override var acceptsFirstResponder: Bool { true }
     override var isOpaque: Bool { true }
@@ -31,8 +31,8 @@ func tr(_ v: Double, _ n: Int = 2) -> String { String(format: "%.\(n)f", v).repl
     func ekranaSigdir() {
         guard let a = belge.arka, bounds.width > 10 else { return }
         sigdir = true
-        z = min(bounds.width / Double(a.genislik), bounds.height / Double(a.yukseklik))
-        kay = CGPoint(x: (bounds.width - Double(a.genislik) * z) / 2, y: (bounds.height - Double(a.yukseklik) * z) / 2); goster()
+        let h = max(50, bounds.height - altPay); z = min(bounds.width / Double(a.genislik), h / Double(a.yukseklik))
+        kay = CGPoint(x: (bounds.width - Double(a.genislik) * z) / 2, y: (h - Double(a.yukseklik) * z) / 2); goster()
     }
     func yakinlas(_ yeni: Double, merkez m: CGPoint? = nil) {
         let m = m ?? CGPoint(x: bounds.midX, y: bounds.midY), n = max(0.01, min(8, yeni))
@@ -42,8 +42,8 @@ func tr(_ v: Double, _ n: Int = 2) -> String { String(format: "%.\(n)f", v).repl
     func yuzde100() {
         let s = window?.backingScaleFactor ?? 2
         var m: CGPoint?; if let o = belge.seciliObje, let k = belge.kamera, let r = try? yerlestir(k, ayak: o.yer.ayak, boyMetre: o.yer.boyMetre, zemin: o.yer.zemin) { m = v(Nokta((o.yer.ayak.x + r.tepe.x) / 2, (o.yer.ayak.y + r.tepe.y) / 2)) }
-        if let m { kay.x += bounds.midX - m.x; kay.y += bounds.midY - m.y }
-        yakinlas(1 / s)
+        if let m { kay.x += bounds.midX - m.x; kay.y += bounds.midY - altPay / 2 - m.y }
+        yakinlas(1 / s, merkez: CGPoint(x: bounds.midX, y: bounds.midY - altPay / 2))
     }
     private func goster() { zemin = nil; iste(); needsDisplay = true }
     override func setFrameSize(_ s: NSSize) { super.setFrameSize(s); if sigdir { ekranaSigdir() } else { goster() } }

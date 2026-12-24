@@ -3,7 +3,7 @@
 Kaynak: kullanıcının proje belgesi (`docs/PROJE.md`). Yeni sohbet buradan devam eder.
 
 ## Şu an
-Uygulama yazıldı, Mac derlemesi GitHub Actions'ta (`.github/workflows/mac.yml`); sonuç ve ekran görüntüleri `dagitim/` içine döner. GPT'nin ilk motoru incelendi: geometri kabul, ışık, ufuk, gölge ve gren revizede (`docs/GPT-MOTOR-REVIZE-1.md`). Uygulama bizim motorla çalışır; revize gelince aynı sınavdan geçer, iyi olan bölüm alınır.
+Uygulama yazıldı, Mac derlemesi GitHub Actions'ta (`.github/workflows/mac.yml`); sonuç ve ekran görüntüleri `dagitim/` içine döner. GPT'nin revize 1 motoru sınandı (`docs/GPT-MOTOR-REVIZE-1-SONUC.md`): ufuk bulucusu ikinci görüş olarak alındı, gerisi bizim motor. Yeni revize istenmedi.
 
 ## Kararlar
 - Adı Standin. Görünen sürüm 1.1. "Powered by Feridun Akgüngör".
@@ -18,7 +18,7 @@ Uygulama yazıldı, Mac derlemesi GitHub Actions'ta (`.github/workflows/mac.yml`
 ## Ölçümler
 - Geometri sınavı (200 kamera): tam işaretlerde hata %0,000; 2 px kayan işaretlerde medyan %0,18, %95 dilim %1,9, en büyük %4,6. **Ölçüt değişti:** GPT görevinde "en büyük %2" yazıyordu; 2 px kaymada bazı sahnelerde bu fiziksel olarak tutmuyor. Yerine: %95 dilim ≤ %2 ve %2'yi aşan her sonuç kendi hata payında bildirilmiş olmalı.
 - Işık, gerçek fotoğraflar, medyan CIEDE2000: zaten uyumlu 1,6 (dokunmadan 0); ışığı farklı 5,7 (dokunmadan 7,9); %80 çimen 2,9. **Hedef ≤ 3 ışığı farklı grupta tutmuyor.** Bu yüzden Beyaz göster, Prova ve elle ayar var.
-- Otomatik ufuk: ayrı tutulan 10 fotoğrafta medyan %1,2, 7/10'u %2 içinde.
+- Otomatik ufuk (iki yöntem birlikte): ayrı tutulan 10 fotoğrafta 8/10'u yüksekliğin %2'si içinde; iki yöntem anlaşınca 8/8.
 
 ## Lisans araştırması (24 Aralık 2026)
 Kaynak lisans dosyaları GitHub'da okundu; Hugging Face kartları açılamadı.

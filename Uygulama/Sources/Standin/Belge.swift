@@ -44,6 +44,7 @@ struct Durum: Codable, Equatable {
     /// Her adım kendi grubunda; macOS'un olay başına gruplaması birkaç adımı birleştirebiliyor.
     let geri: UndoManager = { let g = UndoManager(); g.groupsByEvent = false; return g }()
     var kayit: URL?
+    private var ufukSaglam = false
     var yenile: () -> Void = {}
     private var tutulan: Durum?
 
@@ -113,7 +114,7 @@ struct Durum: Codable, Equatable {
             var d = Durum(); d.arkaPlan = u.path; d.sahne.odak35 = a.odak35
             let (g, w, h) = a.gri(), W = Double(a.genislik), H = Double(a.yukseklik)
             if let o = ufukAdaylari(gri: g, genislik: w, yukseklik: h, tamGenislik: a.genislik, tamYukseklik: a.yukseklik, odak35mm: a.odak35).first {
-                d.sahne.sol = o.sol; d.sahne.sag = o.sag; d.sahne.kaynak = .oneri
+                d.sahne.sol = o.sol; d.sahne.sag = o.sag; d.sahne.kaynak = .oneri; ufukSaglam = o.guven > 0.8
             } else { d.sahne.sol = Nokta(0, H * 0.45); d.sahne.sag = Nokta(W, H * 0.45) }
             durum = d; secili = nil; arac = .sec; cozumle(); acildi(); degisti()
         } catch { mesaj = error.localizedDescription }
@@ -169,12 +170,13 @@ struct Durum: Codable, Equatable {
         var u: [String] = []; guard let k = kamera, let g = guven else { return u }; let s = durum.sahne
         switch s.kaynak {
         case .varsayim: u.append("Ufuk bulunamadı. Çizgiyi göz hizasına sürükle.")
-        case .oneri: u.append("Ufuk bir öneri. Çizginin yerini kontrol et.")
+        case .oneri: u.append(ufukSaglam ? "Ufuk otomatik bulundu, iki yöntem de aynı yeri gösterdi. Çizgiye göz at." : "Ufuk zayıf bir tahmin. Çizgiyi göz hizasına getir.")
         default: break
         }
         if let o = seciliObje {
             if s.olculer.isEmpty && s.kameraYuksekligi == nil { u.append("Kamera 1,60 m yüksekte varsayıldı. Bilinen bir ölçü gösterirsen boy kesinleşir.") }
             else { let p = boyHataPayi(k, g, ayak: o.yer.ayak, boyMetre: o.yer.boyMetre); if p > 2 { u.append("Boyun hata payı yaklaşık ±%\(Int(p.rounded())).") } }
+            let v = CizimAyari(); if o.cizim.dusenKoyuluk > 0, o.cizim.golgeYonu == v.golgeYonu, o.cizim.gunesYuksekligi == v.gunesYuksekligi { u.append("Gölgenin yönü varsayım. Ucundaki siyah noktayı sahnedeki gölgelerin yönüne sürükle.") }
             if let ob = kaynaklar[o.dosya] { let q = objeOlcegi(ob, k, o.yer); if q > 1.1 { u.append("PNG %\(Int(q * 100)) büyütülüyor, yumuşak görünür.") } }
         }
         return u

@@ -19,7 +19,7 @@ import UniformTypeIdentifiers
         let g = NSScreen.main?.visibleFrame.size ?? NSSize(width: 1440, height: 900)
         pencere = NSWindow(contentRect: NSRect(x: 0, y: 0, width: min(1440, g.width * 0.92), height: min(880, g.height * 0.9)), styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
         pencere.title = "Standin"; pencere.appearance = NSAppearance(named: .darkAqua); pencere.isReleasedWhenClosed = false; pencere.delegate = self
-        pencere.contentView = NSHostingView(rootView: Pencere(belge: belge, tuval: tuval, ekran: ekran)); pencere.contentMinSize = NSSize(width: 980, height: 600)
+        let ic = NSHostingView(rootView: Pencere(belge: belge, tuval: tuval, ekran: ekran)); ic.sizingOptions = []; pencere.contentView = ic; pencere.contentMinSize = NSSize(width: 980, height: 600)
         pencere.center(); pencere.makeKeyAndOrderFront(nil); pencere.makeFirstResponder(tuval); NSApp.activate(ignoringOtherApps: true); hazir = true
         if let i = CommandLine.arguments.firstIndex(of: "--senaryo"), i + 1 < CommandLine.arguments.count { setvbuf(stdout, nil, _IOLBF, 0); Task { await Senaryo(self, URL(fileURLWithPath: CommandLine.arguments[i + 1])).calistir() }; return }
         if !bekleyen.isEmpty { belge.ac(bekleyen); bekleyen = [] }
