@@ -1,14 +1,14 @@
 {
   "12.000 px PSD" : {
-    "ayrinti" : "6.329884052276611 sn ",
+    "ayrinti" : "6.421721935272217 sn ",
     "gecti" : true
   },
   "12.000 px sürükleme akıcı" : {
-    "ayrinti" : "6.469011306762695 ms",
+    "ayrinti" : "7.212996482849121 ms",
     "gecti" : true
   },
-  "12000 px açma sn" : 1.748832106590271,
-  "12000 px sürükleme kare ms" : 6.4690113067626953,
+  "12000 px açma sn" : 1.6821630001068115,
+  "12000 px sürükleme kare ms" : 7.2129964828491211,
   "açılan proje kaydedilmiş sayılır" : {
     "ayrinti" : "",
     "gecti" : true
