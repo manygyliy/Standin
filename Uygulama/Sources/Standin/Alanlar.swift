@@ -37,7 +37,7 @@ struct SayiAlani: NSViewRepresentable {
 /// Etiket, kaydırıcı, sayı. Kaydırma tek geri alma adımıdır; çift tıklama başlangıç değerine döner.
 struct Satir: View {
     @ObservedObject var belge: Belge
-    var ad: String, birim = "", deger: Double, aralik: ClosedRange<Double>, basamak = 0, adim = 1.0, ilk: Double?
+    var ad: String, birim = "", deger: Double, aralik: ClosedRange<Double>, basamak = 0, adim = 1.0, ilk: Double? = nil
     var ver: (Double) -> Void
     var body: some View {
         HStack(spacing: 8) {
