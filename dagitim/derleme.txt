@@ -1,0 +1,19 @@
+Building for production...
+[0/6] Write sources
+[3/6] Write swift-version-1977FEB4D2752686.txt
+[5/8] Compiling StandinDosya Cikti.swift
+[6/8] Compiling StandinMotor Cizim.swift
+[7/9] Compiling Standin Alanlar.swift
+[7/9] Write Objects.LinkFileList
+[8/9] Linking Standin
+Build of product 'Standin' complete! (33.50s)
+Building for production...
+[0/6] Write sources
+[3/6] Write swift-version-1977FEB4D2752686.txt
+[5/8] Compiling StandinDosya Cikti.swift
+[6/8] Compiling StandinMotor Cizim.swift
+[7/9] Compiling Standin Alanlar.swift
+[7/9] Write Objects.LinkFileList
+[8/9] Linking Standin
+Build of product 'Standin' complete! (32.79s)
+build/Standin.app: replacing existing signature

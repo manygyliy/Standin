@@ -1,14 +1,18 @@
 {
   "12.000 px PSD" : {
-    "ayrinti" : "3.742794990539551 sn ",
+    "ayrinti" : "3.5624120235443115 sn ",
     "gecti" : true
   },
   "12.000 px sürükleme akıcı" : {
-    "ayrinti" : "14.503955841064453 ms",
+    "ayrinti" : "14.170050621032715 ms",
     "gecti" : true
   },
-  "12000 px açma sn" : 0.92027890682220459,
-  "12000 px sürükleme kare ms" : 14.503955841064453,
+  "12000 px açma sn" : 0.84111499786376953,
+  "12000 px sürükleme kare ms" : 14.170050621032715,
+  "açılan proje kaydedilmiş sayılır" : {
+    "ayrinti" : "",
+    "gecti" : true
+  },
   "adobe16 açılır" : {
     "ayrinti" : "kCGColorSpaceAdobeRGB1998 ",
     "gecti" : true
@@ -25,6 +29,14 @@
     "ayrinti" : "2.003377275872893",
     "gecti" : true
   },
+  "dekupe PSD obje olur" : {
+    "ayrinti" : "",
+    "gecti" : true
+  },
+  "dolu görsel fotoğrafın yerine geçmez" : {
+    "ayrinti" : "dolu.png içinde şeffaf alan yok, obje olarak eklenmedi. Başka bir fotoğrafla başlamak için Dosya > Yeni.",
+    "gecti" : true
+  },
   "fotoğraf ve PNG birlikte açılır" : {
     "ayrinti" : "",
     "gecti" : true
@@ -38,6 +50,10 @@
     "gecti" : true
   },
   "hata" : 0,
+  "klavyeyle boy yazılır" : {
+    "ayrinti" : "1.65",
+    "gecti" : true
+  },
   "onizleme" : [
     779,
     397,
@@ -75,6 +91,10 @@
   },
   "sürükleyince ayak yerine gelir" : {
     "ayrinti" : "Nokta(x: 1000.0, y: 938.0)",
+    "gecti" : true
+  },
+  "yazılan boy geri alınır" : {
+    "ayrinti" : "",
     "gecti" : true
   },
   "yinele" : {
