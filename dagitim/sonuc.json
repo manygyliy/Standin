@@ -1,14 +1,22 @@
 {
   "12.000 px PSD" : {
-    "ayrinti" : "3.399562954902649 sn ",
+    "ayrinti" : "3.742794990539551 sn ",
     "gecti" : true
   },
   "12.000 px sürükleme akıcı" : {
-    "ayrinti" : "16.35289192199707 ms",
+    "ayrinti" : "14.503955841064453 ms",
     "gecti" : true
   },
-  "12000 px açma sn" : 0.82183003425598145,
-  "12000 px sürükleme kare ms" : 16.35289192199707,
+  "12000 px açma sn" : 0.92027890682220459,
+  "12000 px sürükleme kare ms" : 14.503955841064453,
+  "adobe16 açılır" : {
+    "ayrinti" : "kCGColorSpaceAdobeRGB1998 ",
+    "gecti" : true
+  },
+  "adobe16 PSD yazılır" : {
+    "ayrinti" : "adobe16-standin-01.psd",
+    "gecti" : true
+  },
   "boy metre olarak değişmez" : {
     "ayrinti" : "538.3540178121732 px",
     "gecti" : true
@@ -47,6 +55,14 @@
   },
   "PSD yazıldı" : {
     "ayrinti" : "salon-standin-01.psd",
+    "gecti" : true
+  },
+  "psd'den açılır" : {
+    "ayrinti" : "ICC ",
+    "gecti" : true
+  },
+  "psd'den PSD yazılır" : {
+    "ayrinti" : "salon-standin-01-standin-01.psd",
     "gecti" : true
   },
   "renk uzayı" : {
