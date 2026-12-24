@@ -6,6 +6,7 @@ import StandinMotor
     let t: Temsilci, k: URL; var sonuc: [String: Any] = [:], hata = 0
     init(_ t: Temsilci, _ k: URL) { self.t = t; self.k = k }
     private var b: Belge { t.belge }
+    private var S: Obje { b.seciliObje ?? Obje(ad: "yok", dosya: "", yer: Yerlesim(ayak: Nokta(0, 0), boyMetre: 1)) }
     private func bekle(_ s: Double) async { try? await Task.sleep(nanoseconds: UInt64(s * 1e9)) }
     private func dinlen() async { for _ in 0..<600 { await bekle(0.05); if !t.tuval.onizleme.mesgul && b.is_ == nil { break } }; await bekle(0.25) }
     private func kontrol(_ ad: String, _ ok: Bool, _ d: String = "") { print("\(ok ? "GEÇTİ" : "KALDI")  \(ad) \(d)"); if !ok { hata += 1 }; sonuc[ad] = ["gecti": ok, "ayrinti": d] }
@@ -37,15 +38,16 @@ import StandinMotor
         guard let y0 = T.yerler(), let k0 = b.kamera else { kontrol("tutamaçlar", false); bitir(); return }
         let hedef = T.v(Nokta(1000, 938)), govde = CGPoint(x: y0.ayak.x, y: (y0.ayak.y * 0.45 + y0.tepe.y * 0.55)), d = CGPoint(x: govde.x - y0.ayak.x, y: govde.y - y0.ayak.y)
         await surukle(govde, CGPoint(x: hedef.x + d.x, y: hedef.y + d.y), resimAdi: "2-suruklerken")
-        let o = b.seciliObje!, bp = (try? yerlestir(k0, ayak: o.yer.ayak, boyMetre: 1.72).boyPiksel) ?? 0
+        let o = S, bp = (try? yerlestir(k0, ayak: o.yer.ayak, boyMetre: 1.72).boyPiksel) ?? 0
         kontrol("sürükleyince ayak yerine gelir", hypot(o.yer.ayak.x - 1000, o.yer.ayak.y - 938) < 1.5, "\(o.yer.ayak)")
         kontrol("boy metre olarak değişmez", abs(o.yer.boyMetre - 1.72) < 1e-9, "\(bp) px")
         // Cetvel
-        if let y = T.yerler() { await surukle(y.cetvelUst, CGPoint(x: y.cetvelUst.x, y: y.cetvelUst.y - 40)) ; let m = b.seciliObje!.yer.boyMetre; kontrol("cetvel boyu büyütür", m > 1.8 && m < 2.6, "\(m)") }
+        if let y = T.yerler() { await surukle(y.cetvelUst, CGPoint(x: y.cetvelUst.x, y: y.cetvelUst.y - 40)) ; let m = S.yer.boyMetre; kontrol("cetvel boyu büyütür", m > 1.8 && m < 2.6, "\(m)") }
         b.geri.undo(); await dinlen(); kontrol("geri al boyu döndürür", abs((b.seciliObje?.yer.boyMetre ?? 0) - 1.72) < 1e-9)
+        b.geri.redo(); kontrol("yinele", (b.seciliObje?.yer.boyMetre ?? 0) > 1.8); b.geri.undo(); await dinlen()
         // Güneş tutamacı
-        if let y = T.yerler(), let g = y.golge { let e = b.seciliObje!.cizim.golgeYonu; await surukle(g, CGPoint(x: y.ayak.x + 260, y: y.ayak.y + 40)); let c = b.seciliObje!.cizim; kontrol("gölge tutamacı güneşi çevirir", c.golgeYonu != e, "yön \(c.golgeYonu) yükseklik \(c.gunesYuksekligi)") } else { kontrol("gölge tutamacı", false) }
-        b.uydur(); await dinlen(); kontrol("sahneye uydur ısıtır", b.seciliObje!.renk.kirmizi > 0.2 && b.seciliObje!.renk.mavi < -0.3, "\(b.seciliObje!.renk) \(b.uyumNotu)")
+        if let y = T.yerler(), let g = y.golge { let e = S.cizim.golgeYonu; await surukle(g, CGPoint(x: y.ayak.x + 260, y: y.ayak.y + 40)); let c = S.cizim; kontrol("gölge tutamacı güneşi çevirir", c.golgeYonu != e, "yön \(c.golgeYonu) yükseklik \(c.gunesYuksekligi)") } else { kontrol("gölge tutamacı", false) }
+        b.uydur(); await dinlen(); kontrol("sahneye uydur ısıtır", S.renk.kirmizi > 0.2 && S.renk.mavi < -0.3, "\(S.renk) \(b.uyumNotu)")
         resim("3-uyduruldu")
         t.ekran.prova = true; await bekle(1.5); resim("4-prova"); t.ekran.prova = false
         for i in 0..<5 { t.ekran.ayrinti = true; t.ekran.bolum = i; await bekle(0.5); resim("5-ayrinti-\(i)") }; t.ekran.ayrinti = false; await dinlen()

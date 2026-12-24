@@ -41,7 +41,8 @@ struct Durum: Codable, Equatable {
     @Published var uyumNotu: [String] = []
     private(set) var arka: ArkaPlan?
     private(set) var kaynaklar: [String: ObjeKaynagi] = [:]
-    let geri = UndoManager()
+    /// Her adım kendi grubunda; macOS'un olay başına gruplaması birkaç adımı birleştirebiliyor.
+    let geri: UndoManager = { let g = UndoManager(); g.groupsByEvent = false; return g }()
     var kayit: URL?
     var yenile: () -> Void = {}
     private var tutulan: Durum?
@@ -60,12 +61,13 @@ struct Durum: Codable, Equatable {
     func tut() { if tutulan == nil { tutulan = durum } }
     func birak(_ ad: String) { if let t = tutulan { tutulan = nil; if t != durum { geriKaydet(ad, t) } } }
     private func geriKaydet(_ ad: String, _ eski: Durum) {
+        let ac = !geri.isUndoing && !geri.isRedoing; if ac { geri.beginUndoGrouping() }
         geri.registerUndo(withTarget: self) { b in MainActor.assumeIsolated {
             let simdi = b.durum; b.durum = eski; b.geriKaydet(ad, simdi); b.cozumle()
             if let s = b.secili, !eski.objeler.contains(where: { $0.id == s }) { b.secili = eski.objeler.last?.id }
             b.degisti()
         } }
-        geri.setActionName(ad)
+        geri.setActionName(ad); if ac { geri.endUndoGrouping() }
     }
 
     var seciliObje: Obje? { durum.objeler.first { $0.id == secili } }
