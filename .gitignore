@@ -1,0 +1,4 @@
+.build/
+*.zip
+sinav/a.json
+.DS_Store
