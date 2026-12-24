@@ -1,0 +1,68 @@
+{
+  "12.000 px PSD" : {
+    "ayrinti" : "3.399562954902649 sn ",
+    "gecti" : true
+  },
+  "12.000 px sürükleme akıcı" : {
+    "ayrinti" : "16.35289192199707 ms",
+    "gecti" : true
+  },
+  "12000 px açma sn" : 0.82183003425598145,
+  "12000 px sürükleme kare ms" : 16.35289192199707,
+  "boy metre olarak değişmez" : {
+    "ayrinti" : "538.3540178121732 px",
+    "gecti" : true
+  },
+  "cetvel boyu büyütür" : {
+    "ayrinti" : "2.003377275872893",
+    "gecti" : true
+  },
+  "fotoğraf ve PNG birlikte açılır" : {
+    "ayrinti" : "",
+    "gecti" : true
+  },
+  "geri al boyu döndürür" : {
+    "ayrinti" : "",
+    "gecti" : true
+  },
+  "gölge tutamacı güneşi çevirir" : {
+    "ayrinti" : "yön 1.9864898310634316 yükseklik 0.7807590135625081",
+    "gecti" : true
+  },
+  "hata" : 0,
+  "onizleme" : [
+    779,
+    397,
+    997,
+    708,
+    4000
+  ],
+  "proje aynen açılır" : {
+    "ayrinti" : "",
+    "gecti" : true
+  },
+  "PSD birleşik görüntüsü okunur" : {
+    "ayrinti" : "",
+    "gecti" : true
+  },
+  "PSD yazıldı" : {
+    "ayrinti" : "salon-standin-01.psd",
+    "gecti" : true
+  },
+  "renk uzayı" : {
+    "ayrinti" : "ICC 0.21405226 [[0.41241260254648215, 0.3576208701579868, 0.18039785351545215], [0.21266436585458565, 0.7151662895125523, 0.07216345853963496], [0.01930782936265264, 0.11912543514166178, 0.9499841679730178]]",
+    "gecti" : true
+  },
+  "sahneye uydur ısıtır" : {
+    "ayrinti" : "RenkAyari(kirmizi: 0.5569874862826883, mavi: -0.7804759816320374, sicaklik: 0.0, ton: 0.0, pozlama: -0.26745865658511786, kontrast: 0.0, siyah: 0.00836781622334484, beyaz: 0.0, siyahRengi: [1.0, 1.0, 1.0], doygunluk: 1.0, guc: 1.0) [\"Sahne ışığı objeninkinden sıcak, renk o yöne çekildi.\", \"Obje çevresine göre parlak, 0,3 durak kısıldı.\", \"Sahnenin greni objeye eklendi.\", \"Netlik karşılaştırılamadı.\"]",
+    "gecti" : true
+  },
+  "sürükleyince ayak yerine gelir" : {
+    "ayrinti" : "Nokta(x: 1000.0, y: 938.0)",
+    "gecti" : true
+  },
+  "yinele" : {
+    "ayrinti" : "",
+    "gecti" : true
+  }
+}
