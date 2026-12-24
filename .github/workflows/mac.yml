@@ -35,14 +35,19 @@ jobs:
       - name: Uygulama testi
         run: Uygulama/test.sh
       - name: Sonucu dala kaydet
-        if: always()
+        if: ${{ !cancelled() }}
         run: |
-          B=Uygulama/build; rm -f dagitim/*.png
-          cp $B/Standin.zip dagitim/ 2>/dev/null || true
-          cp $B/cikti/{gunluk.txt,sonuc.json} dagitim/ 2>/dev/null || true
-          for f in $B/cikti/[0-9]*.png $B/cikti/ekran-*.png; do [ -f "$f" ] && sips -Z 2200 "$f" --out dagitim/ >/dev/null; done
-          grep -E "error" dagitim/derleme.txt | sort -u > dagitim/hatalar.txt || true; rm -f dagitim/derleme.txt
+          B=$PWD/Uygulama/build; Y=$RUNNER_TEMP/dagitim; mkdir -p $Y
+          cp $B/Standin.zip $Y/ 2>/dev/null || true
+          cp $B/cikti/sonuc.json $Y/ 2>/dev/null || true
+          { echo "kod: ${GITHUB_SHA::7}"; cat $B/cikti/gunluk.txt; } > $Y/gunluk.txt 2>/dev/null || true
+          for f in $B/cikti/8-psd.png $B/cikti/ekran-*.png; do [ -f "$f" ] && sips -Z 1800 -s format jpeg -s formatOptions 85 "$f" --out $Y/$(basename "$f" .png).jpg >/dev/null; done
+          grep -E "error" dagitim/derleme.txt | sort -u > $Y/hatalar.txt || true
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f dagitim; git commit -m "Derlenmiş uygulama (${GITHUB_SHA::7}) [skip ci]" || exit 0
-          for i in 1 2 3 4 5; do git pull --rebase origin ${GITHUB_REF_NAME} && git push origin HEAD:${GITHUB_REF_NAME} && break; sleep $((i * 4)); done
+          for i in 1 2 3 4 5; do
+            git fetch -q origin "$GITHUB_REF_NAME" && git checkout -q -f -B sonuc FETCH_HEAD && git rm -rq --ignore-unmatch dagitim && mkdir -p dagitim && cp $Y/* dagitim/
+            git add -f dagitim; git commit -qm "Derlenmiş uygulama (${GITHUB_SHA::7}) [skip ci]" || exit 0
+            git push -q origin HEAD:"$GITHUB_REF_NAME" && exit 0; sleep $((i * 4))
+          done
+          exit 1
