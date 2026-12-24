@@ -19,9 +19,11 @@ jobs:
         run: |
           X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1); [ -n "$X" ] && sudo xcode-select -s "$X"; xcodebuild -version; swift --version
       - name: Derle
-        run: mkdir -p dagitim && Uygulama/yap.sh > dagitim/derleme.txt 2>&1 || { grep -E "error|warning: var" dagitim/derleme.txt | sort -u | head -60; exit 1; }
+        run: |
+          mkdir -p dagitim; Uygulama/yap.sh > dagitim/derleme.txt 2>&1 || { tail -40 dagitim/derleme.txt; exit 1; }
       - name: Motor testleri
-        run: cd StandinMotor && swift test 2>&1 | tail -30 | tee ../dagitim/motor.txt; exit ${PIPESTATUS[0]}
+        run: |
+          cd StandinMotor; swift test 2>&1 | tail -30 | tee ../dagitim/motor.txt; exit ${PIPESTATUS[0]}
       - name: Uygulama testi
         run: Uygulama/test.sh
       - name: Sonucu dala kaydet

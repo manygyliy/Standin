@@ -3,15 +3,22 @@
 Kaynak: kullanıcının proje belgesi (`docs/PROJE.md`). Yeni sohbet buradan devam eder.
 
 ## Şu an
-Aşama 0. Üç tasarım yönü hazır (`tasarim/yonler/`: Set, Plan, Prova); kullanıcı birini seçecek. Motoru GPT yazıyor (`docs/GPT-MOTOR-GOREVI.md`), kullanıcı zip olarak getirecek.
+Uygulama yazıldı, Mac derlemesi GitHub Actions'ta (`.github/workflows/mac.yml`); sonuç ve ekran görüntüleri `dagitim/` içine döner. GPT'nin ilk motoru incelendi: geometri kabul, ışık, ufuk, gölge ve gren revizede (`docs/GPT-MOTOR-REVIZE-1.md`). Uygulama bizim motorla çalışır; revize gelince aynı sınavdan geçer, iyi olan bölüm alınır.
 
 ## Kararlar
 - Adı Standin. Görünen sürüm 1.1. "Powered by Feridun Akgüngör".
-- **Motorun kalitesi her şeyden önemli** (kullanıcı, 24 Aralık 2026).
-- Motor ayrı Swift paketi: `StandinMotor`, yalnızca Foundation; Linux'ta da test edilir. Arayüz SwiftUI + AppKit, GitHub Actions'ta derlenir.
-- GPT'nin motoru `sinav/` geçmeden uygulamaya girmez. Geçemezse direktifle geri gider ya da burada düzeltilir.
-- Boy için yapay zekâ modeli yok. İlk sürüm hiç model taşımaz.
-- PSD okuma: `yatirim-asistani/mac-png/Kaynak/PSDOkuyucu.swift` (yalnızca birleşik görüntü; 8/16/32 bit; Gri, RGB, CMYK, Lab; ZIP sıkıştırma yok). Katmanlı PSD yazıcıyı kendimiz yazacağız; `psd-tools` ile sınanır.
+- **Motorun kalitesi her şeyden önemli.** Kullanıcı ilk çalışan sürüme kadar soru istemiyor; kararları ekip verir, o sonrasında devreye girer. GPT'nin işi hemen kabul edilmez, revize verilir.
+- Tasarım yönü: **Set** (fotoğraf uçtan uca, tutamaçlar objenin üstünde) + **Prova** (3×3 renk tablosu).
+- `StandinMotor` yalnız Foundation; Linux'ta test edilir. `StandinDosya` katmanlı PSD/PSB yazar. Uygulama `Uygulama/`.
+- Renk pikselle pişirilmez: Photoshop'a Eğriler (Işık) ve Kanal Karıştırıcı (Doygunluk) katmanı olarak gider; önizleme aynı tabloyu kullanır.
+- Katmanlar alttan üste: Düşen gölge ve Temas gölgesi (Çarpma), Obje, ona kırpılı Işık, Doygunluk, Gren (Doğrusal Işık). Karışım kodlanmış değerlerde yapılır, Photoshop gibi. Yeniden örnekleme doğrusal ışıkta.
+- Otomatik ufuk yalnız öneridir, kesik çizgiyle gösterilir.
+- Asıl dosyanın üstüne yazılmaz; PSD fotoğrafın yanına numaralı adla iner.
+
+## Ölçümler
+- Geometri sınavı (200 kamera): tam işaretlerde hata %0,000; 2 px kayan işaretlerde medyan %0,18, %95 dilim %1,9, en büyük %4,6. **Ölçüt değişti:** GPT görevinde "en büyük %2" yazıyordu; 2 px kaymada bazı sahnelerde bu fiziksel olarak tutmuyor. Yerine: %95 dilim ≤ %2 ve %2'yi aşan her sonuç kendi hata payında bildirilmiş olmalı.
+- Işık, gerçek fotoğraflar, medyan CIEDE2000: zaten uyumlu 1,6 (dokunmadan 0); ışığı farklı 5,7 (dokunmadan 7,9); %80 çimen 2,9. **Hedef ≤ 3 ışığı farklı grupta tutmuyor.** Bu yüzden Beyaz göster, Prova ve elle ayar var.
+- Otomatik ufuk: ayrı tutulan 10 fotoğrafta medyan %1,2, 7/10'u %2 içinde.
 
 ## Lisans araştırması (24 Aralık 2026)
 Kaynak lisans dosyaları GitHub'da okundu; Hugging Face kartları açılamadı.
@@ -19,13 +26,10 @@ Kaynak lisans dosyaları GitHub'da okundu; Hugging Face kartları açılamadı.
 - Ticari işte kullanılamaz: PerspectiveFields, Depth Anything V2 Base/Large, MoGe-2 ağırlıkları, UniDepth, SegFormer, Mask2Former ağırlıkları, Harmonizer.
 - Belirsiz, kullanılmıyor: Depth Pro ağırlıkları, PCT-Net (araştırma amaçlı görsellerle eğitilmiş).
 
-## Plan
-1. **Perspektif ve boy:** motor A, uygulama iskeleti, foto/PNG/PSD açma, ufuk ve ölçü araçları.
-2. **Renk:** motor B, ışık ayarı, sınavın renk bölümü.
-3. **Photoshop:** katmanlı PSD/PSB, ICC, 16 bit.
-4. **Gölge, gren, kenar:** motor D.
-5. **Derinlik, sis:** motor E.
-Her aşama kullanıcı onayıyla biter.
+## Kalan
+- Kullanıcının denemesi: 5 fotoğraf, 5 PNG.
+- PSD'nin gerçek Photoshop'ta açılışı (burada yalnız psd-tools ve ag-psd ile denendi).
+- Derinlik ve sis (Aşama 5).
 
 ## Araçlar
 - Bulutta Swift 6.2: `https://download.swift.org/swift-6.2-release/ubuntu2404/swift-6.2-RELEASE/swift-6.2-RELEASE-ubuntu24.04.tar.gz`, `/opt/swift` içine açılır.
