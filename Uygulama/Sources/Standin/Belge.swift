@@ -247,7 +247,7 @@ struct Durum: Codable, Equatable {
                     self.uyumNotu = s.gerekceler
                     self.degistir("Sahneye uydur") { d in
                         guard let i = d.objeler.firstIndex(where: { $0.id == o.id }) else { return }
-                        s.uygula(&d.objeler[i].renk, &d.objeler[i].cizim)
+                        var x = d.objeler[i]; s.uygula(&x.renk, &x.cizim); d.objeler[i] = x
                     }
                 case .failure(let e): self.mesaj = e.localizedDescription
                 }
