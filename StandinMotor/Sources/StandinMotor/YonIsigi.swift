@@ -85,16 +85,20 @@ func yonIsigi(_ px: [UInt16], _ alan: Alan, _ o: ObjeKaynagi, _ k: Kamera, _ yer
             guard G > 0, dogru > 0.002 else { continue }
             let taban = renk.uygula(SIMD3(Float(px[i]), Float(px[i + 1]), Float(px[i + 2])) / 65535) * (Float(ku) / 65535)
             // Yayınık ışık yüzeyin rengiyle çarpılır; saç ve kumaş tüyü kenarda ışığın kendi rengini de taşır.
-            let tuy = kenar * kenar * 0.16
+            let tuy = kenar * kenar * 0.08
             let b = SIMD3(uz.dogrusal(taban.x), uz.dogrusal(taban.y), uz.dogrusal(taban.z))
             var h = b + c * (b * 2.4 + tuy) * (G * dogru)
             // Parlak kumaş beyaza kırpılmasın, ışığın rengini korusun: üç kanal birlikte bastırılır.
             let m = h.max(); if m > 0.7 { h *= (0.7 + 0.3 * (1 - exp(-(m - 0.7) / 0.3))) / m }
-            for j in 0..<3 { I[i + j] = UInt16(max(0, uz.kodla(h[j]) - taban[j]) * 65535 + 0.5) }
+            // Ekleme katmanı kanal düşüremez: turuncu ışıkta yeşil ve mavinin inmesi gerekiyorsa çarpma katmanı indirir, yoksa pembeye kaçar.
+            for j in 0..<3 {
+                let e = uz.kodla(h[j])
+                if e < taban[j] { Q.p[i + j] = UInt16(Float(ku) * e / taban[j]) } else { I[i + j] = UInt16((e - taban[j]) * 65535 + 0.5) }
+            }
         } } }
     }
     var out: [Katman] = []
-    if g.golge > 0 { out.append(Katman(tur: .yonGolge, alan: alan, rgba: golge)) }
+    if g.golge > 0 || g.guc > 0 { out.append(Katman(tur: .yonGolge, alan: alan, rgba: golge)) }
     if g.guc > 0 { out.append(Katman(tur: .yonIsik, alan: alan, rgba: isik)) }
     return out
 }
