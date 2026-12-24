@@ -212,7 +212,7 @@ struct Durum: Codable, Equatable {
         if s.kaynak == .oneri, ufukSaglam { u.append("Ufuk otomatik bulundu, iki yöntem de aynı yeri gösterdi. Çizgiye göz at.") }
         return u
     }
-    var seritNotu: String? { let h = uyumNotu.prefix(1) + uyarilar + uyumNotu.dropFirst(); return h.first.map { h.count > 1 ? "\($0)  (+\(h.count - 1), Ayrıntı'da)" : $0 } }
+    var seritNotu: String? { let h = Array(uyumNotu.prefix(1)) + uyarilar + Array(uyumNotu.dropFirst()); return h.first.map { h.count > 1 ? "\($0)  (+\(h.count - 1), Ayrıntı'da)" : $0 } }
 
     /// Işığın yönü elle: gölge de birlikte döner. Yönlü ışık henüz yoksa açılır.
     func isikYonuVer(_ golgeYonu: Double) {
